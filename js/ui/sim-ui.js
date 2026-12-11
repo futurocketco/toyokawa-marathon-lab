@@ -1,6 +1,7 @@
 // Timeline (bottom), simulation stats card, regulation card and live selection details.
 import { hms, hm, toSec } from '../sim/runner-model.js';
 import { REGULATION_STYLE } from '../layers/regulation.js';
+import { RUNNER_COLORS, TAIL_COLOR, mmss } from '../layers/runners.js';
 
 const $ = (s) => document.querySelector(s);
 const fmtN = (n) => n.toLocaleString('ja-JP');
@@ -46,7 +47,7 @@ export function initTimeline(clock, bus) {
 }
 
 // ---------------- simulation card ----------------
-export function initSimPanel({ sim, intersections, courses, bus, onSelectPoi }) {
+export function initSimPanel({ sim, intersections, courses, bus, onSelectPoi, packStats }) {
   const body = $('#simBody');
   body.innerHTML = `
     <div class="kpi-grid kpi3">
@@ -57,12 +58,21 @@ export function initSimPanel({ sim, intersections, courses, bus, onSelectPoi }) 
       <div class="kpi warn"><span>制限時間超過</span><b id="kDnf">—</b></div>
       <div class="kpi"><span>ゴール達成率</span><b id="kRate">—</b></div>
     </div>
+    <div class="run-legend">
+      ${courses.map((c) => `<span style="--c:${RUNNER_COLORS[c.id]}"><i class="dot"></i>${c.props.nominal_km}km</span>`).join('')}
+      <span style="--c:#fff"><i class="lead">▲</i>先頭</span><span style="--c:${TAIL_COLOR}"><i class="tail">◇</i>最後尾</span>
+    </div>
     <div id="simCourses"></div>
-    <div class="ix-head"><span>主要交差点</span><span>通過人数(延べ)</span><span>最終通過(推定)</span></div>
+    <div class="pack-head"><span>ランナー集団</span><span>先頭</span><span>最後尾</span><span>全長</span></div>
+    <div id="simPack" class="pack-list"></div>
+    <div class="ix-head"><span>主要交差点</span><span>通過(延べ)</span><span>最後尾<br><i class="tag-est">推定</i></span><span>規制解除<br><i class="tag-off">公式予定</i></span></div>
     <div id="simIx" class="ix-list"></div>
     <p class="note warn-note">ランナーの走行速度・分布・通過時刻はシミュレーション上の仮定であり、実測値ではありません（ペースは対数正規分布、途中関門はネットタイム判定、制限時間超過者は収容）。定員・スタート時刻・制限時間・関門時刻は2025年大会の公式情報。</p>`;
-  const colorOf = Object.fromEntries(courses.map((c) => [c.id, c.props.color]));
-  $('#simIx').innerHTML = intersections.map((x, k) => `<button class="ix-row" data-k="${k}"><span>${x.name}</span><b data-n></b><em>${hm(x.lastPass)}</em></button>`).join('');
+  const colorOf = RUNNER_COLORS;
+  // last-runner time per intersection = latest of all courses (and all passes) using that road
+  $('#simIx').innerHTML = intersections.map((x, k) => `<button class="ix-row" data-k="${k}" title="${x.perCourse.map((p) => `${p.name} 最後尾 ${hm(p.last)}`).join(' / ')}">
+    <span>${x.name}${x.perCourse.length > 1 ? `<small>${x.perCourse.length}コース共用</small>` : ''}</span><b data-n></b>
+    <em>${hm(x.lastPass)}</em><u>${x.official ? hm(x.official) : '—'}</u></button>`).join('');
   $('#simIx').querySelectorAll('.ix-row').forEach((b) => b.addEventListener('click', () => onSelectPoi(intersections[Number(b.dataset.k)])));
 
   const update = (t) => {
@@ -80,10 +90,19 @@ export function initSimPanel({ sim, intersections, courses, bus, onSelectPoi }) 
         <div class="bar"><i class="f" style="width:${w(p.finished)}"></i><i class="r" style="width:${w(p.running)}"></i><i class="d" style="width:${w(p.dnf)}"></i></div>
       </div>`;
     }).join('');
+    if (packStats) {
+      $('#simPack').innerHTML = packStats().map((p, ci) => {
+        const c = sim.courses[ci];
+        const col = RUNNER_COLORS[c.id];
+        const km = (v) => (v == null ? '—' : `${(v / 1000).toFixed(2)}<small>km</small>`);
+        return `<div class="pack-row" style="--c:${col}"><span><b>${c.props.nominal_km}K</b><small>${p.running ? `走行 ${fmtN(p.running)}` : t < c.gun ? 'スタート前' : '走行者なし'}</small></span>
+          <span class="ld">${km(p.lead)}</span><span class="tl">${km(p.tail)}</span><span>${p.running ? (p.length / 1000).toFixed(2) + '<small>km</small>' : '—'}</span></div>`;
+      }).join('');
+    }
     $('#simIx').querySelectorAll('.ix-row').forEach((row) => {
       const x = intersections[Number(row.dataset.k)];
       const n = x.passes.reduce((a, ps) => a + sim.passCount(ps.ci, ps.s, t), 0);
-      row.querySelector('[data-n]').textContent = `${fmtN(n)} / ${fmtN(x.expected)}`;
+      row.querySelector('[data-n]').innerHTML = `${fmtN(n)}<small>/${fmtN(x.expected)}</small>`;
     });
   };
   bus.on('clock:tick', update);
@@ -160,11 +179,13 @@ export function renderPoiSelection(x, sim, t) {
     const passed = sim.passCount(ps.ci, ps.s, t);
     const total = sim.passTotal(ps.ci, ps.s);
     return `<tr><th style="color:${c.props.color}">${c.props.nominal_km}km<br><small>${(ps.s / 1000).toFixed(2)}km地点</small></th>
-      <td>通過 <b>${fmtN(passed)}</b> / ${fmtN(total)}人<br>先頭 ${hm(sim.firstPassTime(ps.ci, ps.s))} ・ 最終(推定) <b>${hm(sim.lastPassTime(ps.ci, ps.s))}</b></td></tr>`;
+      <td>通過 <b>${fmtN(passed)}</b> / ${fmtN(total)}人<br>先頭 ${hm(sim.firstPassTime(ps.ci, ps.s))} ・ 最後尾(推定) <b>${hm(sim.lastPassTime(ps.ci, ps.s))}</b></td></tr>`;
   }).join('');
+  const allLast = x.passes.length ? `<tr><th>全コース<br>最終通過</th><td><b>${hm(x.lastPass)}</b> <span class="tag-est">推定</span>${t >= x.lastPass ? ' 通過済み' : ` あと ${mmss(x.lastPass - t)}`}</td></tr>` : '';
+  const official = x.official ? `<tr><th>規制解除</th><td><b>${hm(x.official)}</b> <span class="tag-off">公式予定</span> ${x.regLabel || ''}</td></tr>` : '';
   return `<div class="sel-kind">INTERSECTION</div><div class="sel-name">${x.name}</div>
-    <table class="kv">${rows || '<tr><td>コース外（交通規制図の交差点）</td></tr>'}
+    <table class="kv">${rows || '<tr><td>コース外（交通規制図の交差点）</td></tr>'}${allLast}${official}
       <tr><th>名称</th><td>公式交通規制図（2025）</td></tr>
       <tr><th>座標</th><td>${x.coordSourceLabel}</td></tr></table>
-    <small>通過人数・時刻はシミュレーション上の推定値です（表示時刻 ${hm(t)}）。</small>`;
+    <small>通過人数・最後尾通過時刻はシミュレーション上の推定値、規制解除は公式発表の予定時刻です（区間ごとの実際の解除時刻は非公表）。表示時刻 ${hm(t)}。</small>`;
 }

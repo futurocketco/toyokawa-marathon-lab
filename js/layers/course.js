@@ -113,6 +113,14 @@ export const courseLayer = {
 
     bus.on('course:toggle', ({ id, on }) => this.setCourseVisible(id, on));
     bus.on('course:focus', (id) => this.setFocus(id));
+    // while the simulation plays, tone the course glow down so the runners stand out
+    // (and whenever runners are actually on the course)
+    const reDim = () => {
+      const dim = this._playing || this._runnersOn;
+      if (dim !== !!this.dim) { this.dim = dim; this.setFocus(this.focus ?? null); }
+    };
+    bus.on('clock:state', (clock) => { this._playing = !!clock.playing; reDim(); });
+    bus.on('runners:active', (on) => { this._runnersOn = on; reDim(); });
     this.setFocus('10k');
   },
 
@@ -129,10 +137,11 @@ export const courseLayer = {
     const { Cesium } = this;
     for (const c of this.courses) {
       const hi = !id || c.id === id;
-      c.glow.polyline.width = hi ? 18 : 9;
-      c.glow.polyline.material = new Cesium.PolylineGlowMaterialProperty({ glowPower: hi ? 0.2 : 0.25, taperPower: 1.0, color: c.color.withAlpha(hi ? 0.7 : 0.35) });
-      c.core.polyline.width = hi ? 3.5 : 1.5;
-      c.core.polyline.material = Cesium.Color.lerp(c.color, Cesium.Color.WHITE, hi ? 0.55 : 0.1, new Cesium.Color()).withAlpha(hi ? 1 : 0.55);
+      const k = this.dim ? 0.5 : 1;
+      c.glow.polyline.width = (hi ? 18 : 9) * (this.dim ? 0.8 : 1);
+      c.glow.polyline.material = new Cesium.PolylineGlowMaterialProperty({ glowPower: hi ? 0.2 : 0.25, taperPower: 1.0, color: c.color.withAlpha((hi ? 0.7 : 0.35) * k) });
+      c.core.polyline.width = (hi ? 3.5 : 1.5) * (this.dim ? 0.75 : 1);
+      c.core.polyline.material = Cesium.Color.lerp(c.color, Cesium.Color.WHITE, hi ? 0.55 : 0.1, new Cesium.Color()).withAlpha((hi ? 1 : 0.55) * (this.dim ? 0.55 : 1));
       c.focused = hi;
     }
     this._apply();

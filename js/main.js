@@ -171,13 +171,24 @@ handler.setInputAction((click) => {
       geoms.forEach((g, ci) => g.passesNear(lon, lat, 30).forEach((s) => passes.push({ ci, s })));
       const expected = passes.reduce((a, ps) => a + sim.passTotal(ps.ci, ps.s), 0);
       const lastPass = passes.length ? Math.max(...passes.map((ps) => sim.lastPassTime(ps.ci, ps.s))) : NaN;
-      return { id: f.properties.id, name: f.properties.name, coordSourceLabel: f.properties.coordSourceLabel, passes, expected, lastPass };
+      const perCourse = [...new Set(passes.map((ps) => ps.ci))].map((ci) => ({
+        name: `${sim.courses[ci].props.nominal_km}K`,
+        last: Math.max(...passes.filter((ps) => ps.ci === ci).map((ps) => sim.lastPassTime(ci, ps.s))),
+      }));
+      // official release = latest scheduled end of the closures touching this junction
+      const kx = 111320 * Math.cos((lat * Math.PI) / 180);
+      const regs = regulationLayer.items.filter((it) => it.props.type !== 'open'
+        && it.base.some(([a, b]) => Math.hypot((a - lon) * kx, (b - lat) * 110540) < 30));
+      const official = regs.length ? Math.max(...regs.map((r) => r.officialEnd)) : null;
+      const regLabel = regs.length ? [...new Set(regs.map((r) => (r.props.type === 'one-lane' ? '片側規制' : '通行止め')))].join('・') : '';
+      return { id: f.properties.id, name: f.properties.name, coordSourceLabel: f.properties.coordSourceLabel, passes, expected, lastPass, perCourse, official, regLabel };
     });
     window.tml.intersections = xs;
     regulationLayer.computeEstimates(sim, geoms);
     simui.initSimPanel({
       sim, intersections: xs.filter((x) => x.passes.length), courses: courseLayer.courses, bus,
       onSelectPoi: (x) => { selection = { kind: 'poi', x }; renderSelection(); },
+      packStats: () => runnersLayer.stats,
     });
   }
   if (regulationLayer.ready) simui.initRegulationPanel(regulationLayer, clock, bus);
