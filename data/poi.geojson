@@ -1,0 +1,26 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "description": "スタート/ゴール・主要交差点・コース上の運営ポイント。交差点名は豊川市公表の交通規制図・コース図（2025年大会）に記載の名称。座標はOpenStreetMapの信号交差点ノード等から取得（一部推定）。",
+  "attribution": "豊川市「2025トヨカワシティマラソン大会」交通規制図・コース図 / © OpenStreetMap contributors (ODbL)"
+ },
+ "features": [
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.37435,34.82835]},"properties":{"id":"startgoal","kind":"startgoal","name":"START / FINISH","name_ja":"OKAKENアスリートフィールド（豊川市陸上競技場）","courses":["10k","5k","3k"],"note":"全種目の発着点。開会式 10:00、スタート 10:30(10km)・10:45(5km)・10:55(3km)。"}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.3749607,34.8290952]},"properties":{"id":"kotobuki-s","kind":"intersection","name":"寿橋南","courses":["10k","5k","3k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.3710723,34.8290617]},"properties":{"id":"shiei-nw","kind":"intersection","name":"市営グラウンド北西","courses":["10k","5k","3k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.371055,34.826805]},"properties":{"id":"taiikukan","kind":"intersection","name":"体育館前","courses":["10k","5k","3k"],"note":"姫街道に合流"}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.375879,34.825618]},"properties":{"id":"shiyakusho-mae","kind":"intersection","name":"豊川市役所前","courses":["10k","5k","3k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.377811,34.825159]},"properties":{"id":"chuo5","kind":"intersection","name":"中央通5丁目","courses":["10k","5k","3k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.377738,34.829128]},"properties":{"id":"shiyakusho-n","kind":"intersection","name":"市役所北","courses":["10k","5k","3k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.384262,34.829005]},"properties":{"id":"kaiun-e","kind":"intersection","name":"開運橋東","courses":["10k","5k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.38697,34.833673]},"properties":{"id":"arako-s","kind":"intersection","name":"荒古橋南","courses":["10k","5k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.377698,34.8336527]},"properties":{"id":"tomon","kind":"intersection","name":"東門橋","courses":["10k","5k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.3775934,34.8402483]},"properties":{"id":"honohara3-e","kind":"intersection","name":"穂ノ原3丁目東","courses":["10k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.370844,34.8401818]},"properties":{"id":"honohara3","kind":"intersection","name":"穂ノ原3丁目","courses":["10k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.3709,34.8335]},"properties":{"id":"honohara3-s","kind":"intersection","name":"穂ノ原3丁目南","courses":["10k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.3664185,34.8335178]},"properties":{"id":"honohara2","kind":"intersection","name":"穂ノ原2丁目","courses":["10k"]}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.3664,34.8347]},"properties":{"id":"water-10k","kind":"aid","name":"給水所","courses":["10k"],"note":"10km 約7km地点付近（位置は推定）"}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.3813,34.82905]},"properties":{"id":"turn-3k","kind":"turnaround","name":"折り返し","courses":["3k"],"note":"3km 折り返し（位置は推定）"}},
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[137.3735,34.8262]},"properties":{"id":"himekaido-note","kind":"note","name":"姫街道 東進 片側1車線規制","courses":["10k","5k","3k"],"note":"規制時間 10:10〜11:10（予定）。会場周辺の交通規制は 10:00〜12:00（予定）。"}}
+ ]
+}

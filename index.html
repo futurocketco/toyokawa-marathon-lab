@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Toyokawa Marathon Lab｜豊川市 マラソン大会 3D都市デジタルツイン</title>
+  <meta name="description" content="PLATEAU 3D都市モデル上でトヨカワシティマラソン大会のコースを可視化するプロトタイプ" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305101e'/%3E%3Cpath d='M6 22 L13 10 L19 18 L26 8' stroke='%2322e5ff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='26' cy='8' r='3' fill='%23ff8a1f'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
+  <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
+  <link href="css/style.css" rel="stylesheet" />
+</head>
+<body>
+  <div id="cesiumContainer"></div>
+  <div class="vignette"></div>
+  <div class="scanline"></div>
+
+  <!-- Top bar -->
+  <header class="topbar glass">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32"><path d="M4 24 L12 10 L19 19 L28 6" /><circle cx="28" cy="6" r="3" /></svg>
+      <div>
+        <div class="brand-title">TOYOKAWA <b>MARATHON</b> LAB</div>
+        <div class="brand-sub">豊川市 都市デジタルツイン × マラソン運営DX</div>
+      </div>
+    </div>
+
+    <div class="top-center">
+      <div class="seg" id="modeSeg" role="tablist" aria-label="表示モード">
+        <button data-mode="3d" class="on">3D</button>
+        <button data-mode="2d">2D</button>
+      </div>
+      <div class="views" id="viewButtons"></div>
+    </div>
+
+    <div class="top-right">
+      <span class="chip"><i class="dot live"></i>PLATEAU 3D Tiles</span>
+      <span class="chip ghost">PHASE 1 PROTOTYPE</span>
+      <button class="icon-btn" id="btnShot" title="スクリーンショット (PNG)">⤓ PNG</button>
+      <button class="icon-btn" id="btnPresent" title="パネルを隠す (P)">⛶</button>
+    </div>
+  </header>
+
+  <!-- Left panel -->
+  <aside class="panel left glass" id="leftPanel">
+    <section>
+      <h3><span class="h-idx">01</span>COURSES<small>2025 トヨカワシティマラソン</small></h3>
+      <p class="course-hint">カードをクリックでフォーカス ／ ● で表示切替</p>
+      <div id="courseList"></div>
+      <p class="provenance" id="courseProvenance"></p>
+    </section>
+
+    <section>
+      <h3><span class="h-idx">02</span>LAYERS</h3>
+      <div id="layerList"></div>
+      <label class="field">
+        <span>ベースマップ</span>
+        <select id="basemapSelect"></select>
+      </label>
+    </section>
+
+    <section class="roadmap">
+      <h3><span class="h-idx">03</span>ROADMAP<small>Phase 2 以降で実装予定</small></h3>
+      <ul id="plannedList"></ul>
+    </section>
+  </aside>
+
+  <!-- Right panel -->
+  <aside class="panel right glass" id="rightPanel">
+    <section>
+      <h3><span class="h-idx">EV</span>EVENT BRIEF</h3>
+      <div class="brief">
+        <div class="kpi"><span>開催日（2025年大会）</span><b>2025.11.16 <em>SUN</em></b></div>
+        <div class="kpi-grid">
+          <div class="kpi"><span>定員合計</span><b>3,200<em>人</em></b></div>
+          <div class="kpi"><span>ボランティア</span><b>約300<em>人</em></b></div>
+          <div class="kpi"><span>交通規制</span><b>10:00–12:00</b></div>
+          <div class="kpi"><span>姫街道 片側規制</span><b>10:10–11:10</b></div>
+        </div>
+        <p class="note">発着点は OKAKENアスリートフィールド（豊川市陸上競技場）。2026年大会は競技場改修のため開催中止で、2027年大会に向けてコースを見直し中。</p>
+      </div>
+    </section>
+    <section id="selectionCard" hidden>
+      <h3><span class="h-idx">SEL</span>SELECTION</h3>
+      <div id="selectionBody"></div>
+    </section>
+    <section>
+      <h3><span class="h-idx">SRC</span>DATA SOURCES</h3>
+      <ul class="sources">
+        <li><b>3D都市モデル</b> 国土交通省 Project PLATEAU 豊川市（2022年度）LOD2 建築物 / 3D Tiles</li>
+        <li><b>地形・背景</b> 国土地理院 標高タイル（DEM10B）・地理院タイル</li>
+        <li><b>コース</b> 豊川市「2025トヨカワシティマラソン大会 開催要項」コース図・交通規制図</li>
+        <li><b>道路形状</b> © OpenStreetMap contributors (ODbL)</li>
+      </ul>
+    </section>
+  </aside>
+
+  <!-- Bottom status bar -->
+  <footer class="statusbar glass">
+    <span id="stCursor">LAT —  LON —</span>
+    <span id="stElev">ELEV —</span>
+    <span id="stCam">CAM —</span>
+    <span id="stHeading">HDG —</span>
+    <span class="grow"></span>
+    <span id="stLoad" class="loading">INITIALIZING…</span>
+  </footer>
+
+  <div class="hint" id="hint">左ドラッグ: 移動 ／ 右ドラッグ・ホイール: ズーム ／ Ctrl+ドラッグ・中ドラッグ: 回転・傾き</div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

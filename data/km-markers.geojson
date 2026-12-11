@@ -1,0 +1,281 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "generated_by": "tools/build_data.py",
+  "attribution": "コース経路: 豊川市「2025トヨカワシティマラソン大会 開催要項」コース図を基に作成 / 道路形状: © OpenStreetMap contributors (ODbL)"
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3753432,
+     34.8291001
+    ]
+   },
+   "properties": {
+    "course": "10k",
+    "km": 1,
+    "cutoff": "10:37",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.374762,
+     34.8259015
+    ]
+   },
+   "properties": {
+    "course": "10k",
+    "km": 2,
+    "cutoff": "10:44",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3806767,
+     34.8291651
+    ]
+   },
+   "properties": {
+    "course": "10k",
+    "km": 3,
+    "cutoff": "10:51",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3864168,
+     34.8338616
+    ]
+   },
+   "properties": {
+    "course": "10k",
+    "km": 4,
+    "cutoff": "10:58",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.377674,
+     34.835347
+    ]
+   },
+   "properties": {
+    "course": "10k",
+    "km": 5,
+    "cutoff": "11:05",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3726105,
+     34.8401969
+    ]
+   },
+   "properties": {
+    "course": "10k",
+    "km": 6,
+    "cutoff": "11:12",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3663809,
+     34.8363003
+    ]
+   },
+   "properties": {
+    "course": "10k",
+    "km": 7,
+    "cutoff": "11:19",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3739837,
+     34.8336208
+    ]
+   },
+   "properties": {
+    "course": "10k",
+    "km": 8,
+    "cutoff": "11:26",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3749537,
+     34.8290951
+    ]
+   },
+   "properties": {
+    "course": "10k",
+    "km": 9,
+    "cutoff": "11:33",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3710583,
+     34.8268043
+    ]
+   },
+   "properties": {
+    "course": "5k",
+    "km": 1,
+    "cutoff": "10:53",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3777519,
+     34.828364
+    ]
+   },
+   "properties": {
+    "course": "5k",
+    "km": 2,
+    "cutoff": "11:01",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3857456,
+     34.8315576
+    ]
+   },
+   "properties": {
+    "course": "5k",
+    "km": 3,
+    "cutoff": "11:09",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3795009,
+     34.8337356
+    ]
+   },
+   "properties": {
+    "course": "5k",
+    "km": 4,
+    "cutoff": "11:17",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3735003,
+     34.8284253
+    ]
+   },
+   "properties": {
+    "course": "5k",
+    "km": 5,
+    "cutoff": null,
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.374338,
+     34.8260035
+    ]
+   },
+   "properties": {
+    "course": "3k",
+    "km": 1,
+    "cutoff": "11:05",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.380235,
+     34.8291615
+    ]
+   },
+   "properties": {
+    "course": "3k",
+    "km": 2,
+    "cutoff": "11:15",
+    "positionAccuracy": "estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3745757,
+     34.8280212
+    ]
+   },
+   "properties": {
+    "course": "3k",
+    "km": 3,
+    "cutoff": null,
+    "positionAccuracy": "estimated"
+   }
+  }
+ ]
+}
