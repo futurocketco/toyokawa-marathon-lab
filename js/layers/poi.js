@@ -56,6 +56,7 @@ export const poiLayer = {
         },
         properties: { ...p, kind: p.kind },
       }));
+      this.entities[this.entities.length - 1]._tmlOffCourse = p.kind === 'intersection' && !p.onCourse;
     }
   },
 
@@ -118,7 +119,16 @@ export const poiLayer = {
     }));
   },
 
+  filter: 'course',
+
+  /** 'course' = course intersections only, 'all' = also intersections of the regulation map. */
+  setFilter(mode) {
+    this.filter = mode;
+    this.setVisible(this.on !== false);
+  },
+
   setVisible(on) {
-    for (const e of this.entities) e.show = on;
+    this.on = on;
+    for (const e of this.entities) e.show = on && !(e._tmlOffCourse && this.filter === 'course');
   },
 };

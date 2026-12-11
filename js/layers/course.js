@@ -1,4 +1,4 @@
-// Marathon course layer: glowing route lines, light curtains (3D), km markers and animated runners.
+// Marathon course layer: glowing route lines, light curtains (3D), km markers. Exposes ground geometry for the runner simulation.
 import { ellipsoidHeight } from '../core/terrain-gsi.js';
 
 const LINE_LIFT = 2.5; // metres above ground so the line is not z-fought by terrain/roads
@@ -46,7 +46,6 @@ export const courseLayer = {
   defaultVisible: true,
   courses: [], // { id, props, entities:[], cumulative:[], positions:[], visible }
   mode: '3d',
-  runnersOn: true,
 
   async init({ Cesium, viewer, bus }) {
     this.Cesium = Cesium;
@@ -67,7 +66,7 @@ export const courseLayer = {
       const cumulative = [0];
       for (let i = 1; i < positions.length; i++) cumulative.push(cumulative[i - 1] + Cesium.Cartesian3.distance(positions[i - 1], positions[i]));
       const color = Cesium.Color.fromCssColorString(p.color);
-      const course = { id: p.id, props: p, positions, cumulative, color, visible: true, phase: Math.random(), kms: [], runners: [] };
+      const course = { id: p.id, props: p, positions, cumulative, color, visible: true, kms: [], ground: { coords, heights } };
 
       course.glow = viewer.entities.add({
         polyline: { positions, width: 16, arcType: Cesium.ArcType.NONE,
@@ -109,40 +108,12 @@ export const courseLayer = {
         }));
       }
 
-      // Animated runner dots: a looping visual preview of runner flow (not measured data).
-      for (let r = 0; r < 3; r++) {
-        const offset = r / 3;
-        const cb = () => this._runnerPos(course, offset);
-        course.runners.push(viewer.entities.add({
-          position: Cesium.CallbackPositionProperty ? new Cesium.CallbackPositionProperty(cb, false) : new Cesium.CallbackProperty(cb, false),
-          point: { pixelSize: 9, color: Cesium.Color.WHITE, outlineColor: color.withAlpha(0.9), outlineWidth: 4, disableDepthTestDistance: Number.POSITIVE_INFINITY },
-        }));
-      }
       this.courses.push(course);
     }
 
     bus.on('course:toggle', ({ id, on }) => this.setCourseVisible(id, on));
     bus.on('course:focus', (id) => this.setFocus(id));
-    bus.on('runners:toggle', (on) => {
-      this.runnersOn = on;
-      this._apply();
-    });
     this.setFocus('10k');
-  },
-
-  _runnerPos(course, offset) {
-    const total = course.cumulative[course.cumulative.length - 1];
-    const loopSec = 40 + total / 400; // ~65 s for 10 km
-    const t = ((performance.now() / 1000 / loopSec + offset + course.phase) % 1) * total;
-    const cum = course.cumulative;
-    let lo = 0;
-    let hi = cum.length - 1;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (cum[mid] < t) lo = mid; else hi = mid;
-    }
-    const seg = cum[hi] - cum[lo] || 1;
-    return this.Cesium.Cartesian3.lerp(course.positions[lo], course.positions[hi], (t - cum[lo]) / seg, new this.Cesium.Cartesian3());
   },
 
   setCourseVisible(id, on) {
@@ -159,7 +130,7 @@ export const courseLayer = {
     for (const c of this.courses) {
       const hi = !id || c.id === id;
       c.glow.polyline.width = hi ? 18 : 9;
-      c.glow.polyline.material = new Cesium.PolylineGlowMaterialProperty({ glowPower: hi ? 0.2 : 0.25, taperPower: 1.0, color: c.color.withAlpha(hi ? 0.95 : 0.4) });
+      c.glow.polyline.material = new Cesium.PolylineGlowMaterialProperty({ glowPower: hi ? 0.2 : 0.25, taperPower: 1.0, color: c.color.withAlpha(hi ? 0.7 : 0.35) });
       c.core.polyline.width = hi ? 3.5 : 1.5;
       c.core.polyline.material = Cesium.Color.lerp(c.color, Cesium.Color.WHITE, hi ? 0.55 : 0.1, new Cesium.Color()).withAlpha(hi ? 1 : 0.55);
       c.focused = hi;
@@ -175,7 +146,6 @@ export const courseLayer = {
       c.core.show = on;
       c.curtain.show = on && this.mode !== '2d' && c.focused && this.focus !== null;
       c.kms.forEach((e) => { e.show = on && c.focused; });
-      c.runners.forEach((e) => { e.show = on && this.runnersOn; });
     }
     this.viewer.scene.requestRender();
   },

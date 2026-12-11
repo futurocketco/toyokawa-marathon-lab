@@ -16,9 +16,15 @@ js/
     plateau-buildings.js  PLATEAU 3D Tiles（LOD2）。高さで色分け
     course.js             コース線・光のカーテン・km地点・ランナー動線
     poi.js                スタート/ゴール、主要交差点、給水所、折り返し、規制注記
-    regulation.js         交通規制区間（通行止め・片側規制）と時刻フィルタ
+    regulation.js         交通規制（通行止め／片側規制／通行可能区間と方向の矢印）、時刻による状態変化、公式予定と推定解除の切替
+    runners.js            PointPrimitiveCollection によるランナー描画
     planned.js            Phase 2 以降のレイヤー定義（UI のロードマップに表示）
+  sim/
+    clock.js          シミュレーション時計（ランナー・交通規制・将来の実測データ再生で共有）
+    course-geometry.js  距離→座標（ECEF）と横方向ベクトルの事前計算テーブル（2m刻み）、交差点の通過位置の検索
+    runner-model.js   3,200人の生成（乱数シード固定）、閉形式の運動モデル、関門・収容、集計、最終通過時刻カーブ
   ui/panels.js        パネルの DOM 処理
+  ui/sim-ui.js        タイムライン、シミュレーション集計、規制パネル、選択した対象の詳細表示
 data/
   courses.geojson     3コース（LineString）とメタデータ（status, source, routed_length_m …）
   km-markers.geojson  km地点（推定位置）と途中制限時刻
@@ -65,3 +71,22 @@ tools/                コース再現のパイプライン（OSM 取得 → 経�
 | 交通規制区間 | **実装済み** `layers/regulation.js` | `data/regulation.geojson`（LineString：type=closed/one-lane, start, end）。今後、区間ごとの解除時刻（関門時刻から推定）や看板設置箇所を追加できる |
 
 データ取得元を差し替えやすくするため、将来は `js/data/` に API クライアント（静的 JSON とリアルタイム API の切替）を置く想定です。
+
+## ランナーシミュレーション
+
+- 運動モデル：v(s) = v0 (1 − f·s/L)。距離 s(t) と通過時刻 t(s) がどちらも式で直接求まるため、毎フレームの計算はランナー1人あたり O(1) です。
+- 描画：1つの `PointPrimitiveCollection` に3,200個の点を入れ、状態（待機・走行・ゴール・収容）が変わったときだけ色や表示を更新します。位置の更新は1フレームあたり約0.5ms（ヘッドレスChromeで計測）。
+- 推定解除時刻：各規制区間がコースと重なる地点の「最終ランナー通過時刻」の最大値です。同じ道路を複数回通る場合は、すべての通過を考慮します。コース外の規制区間（アクセス道路など）は、最も近いコース地点の値を使います。
+
+## 実測データとの比較（将来）
+
+`RunnerSimulation` は、次のメソッドをデータソースのインタフェースとして公開しています。
+
+```js
+{ kind: 'simulation' | 'measured',
+  counts(t) -> { total, waiting, running, finished, dnf, per:[...] },
+  passCount(courseIndex, s, t), passTotal(courseIndex, s), lastPassTime(courseIndex, s) }
+```
+
+AIデバイスの実測データは、`MeasuredSource`（例：`js/sim/measured-source.js`）として、デバイスの設置地点（＝交差点）ごとに同じメソッドを実装すれば差し込めます。
+そうすれば、交差点パネルに「推定（シミュレーション）」と「実測」を並べて表示できます。時刻は `SimClock` を共有するため、実測データの再生も同じタイムラインで操作できます。
