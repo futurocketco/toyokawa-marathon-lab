@@ -16,12 +16,14 @@ js/
     plateau-buildings.js  PLATEAU 3D Tiles（LOD2）。高さで色分け
     course.js             コース線・光のカーテン・km地点・ランナー動線
     poi.js                スタート/ゴール、主要交差点、給水所、折り返し、規制注記
+    regulation.js         交通規制区間（通行止め・片側規制）と時刻フィルタ
     planned.js            Phase 2 以降のレイヤー定義（UI のロードマップに表示）
   ui/panels.js        パネルの DOM 処理
 data/
   courses.geojson     3コース（LineString）とメタデータ（status, source, routed_length_m …）
   km-markers.geojson  km地点（推定位置）と途中制限時刻
   poi.geojson         スタート/ゴール・交差点など
+  regulation.geojson  交通規制区間（2025年大会の交通規制図より）
 tools/                コース再現のパイプライン（OSM 取得 → 経路探索 → GeoJSON 生成）とスクリーンショット取得
 ```
 
@@ -60,6 +62,6 @@ tools/                コース再現のパイプライン（OSM 取得 → 経�
 | 時間帯別の再生 | `core/timeline.js` | Cesium の `Clock` と `SampledProperty`。UI にタイムラインを追加 |
 | 通常時と大会当日の比較 | `layers/compare.js` | 同じ時刻帯の2系列の差分。画面分割も検討 |
 | コース候補の比較 | `courses.geojson` に `status: "candidate"` の Feature を追加 | 距離・規制延長・交差点数・沿道人口の比較パネル |
-| 交通規制区間 | `layers/regulation.js` | `data/regulation.geojson`（LineString：type=全面/片側, start, end） |
+| 交通規制区間 | **実装済み** `layers/regulation.js` | `data/regulation.geojson`（LineString：type=closed/one-lane, start, end）。今後、区間ごとの解除時刻（関門時刻から推定）や看板設置箇所を追加できる |
 
 データ取得元を差し替えやすくするため、将来は `js/data/` に API クライアント（静的 JSON とリアルタイム API の切替）を置く想定です。

@@ -10,6 +10,7 @@
 - PLATEAU 豊川市（2022年度）の LOD2 建築物（3D Tiles）を PLATEAU の配信元から直接ストリーミングし、計測高さで色分けして表示
 - 国土地理院の標高タイルから作った地形の上に、コースを道路に沿って描画（ジオイド高を補正し、建物と地形の高さを一致させている）
 - 10km・5km・3km の3コース：フォーカス表示、表示/非表示の切替、km地点と途中制限時刻、ランナー動線のアニメーション
+- **交通規制区間（2025年大会）**：豊川市「[交通規制のお知らせ](https://www.city.toyokawa.lg.jp/kanko_bunka_sports/sports/5/1/11582.html)」の交通規制図をもとに、通行止め区間（10:00〜12:00）と姫街道東進の片側1車線規制（10:10〜11:10）を表示。延長を概算で集計し、時刻で絞り込める（`?reg=1` で表示した状態で開始）
 - スタート/ゴール（OKAKENアスリートフィールド）、主要交差点（寿橋南・市役所北・東門橋・荒古橋南・穂ノ原3丁目 ほか）、給水所、折り返し地点、姫街道の片側規制の注記
 - マウス操作：左ドラッグで移動、右ドラッグ/ホイールでズーム、中ドラッグまたは Ctrl+ドラッグで回転・チルト
 - 2D表示（真上からの正射影）と3D表示の切替
@@ -25,6 +26,7 @@
 | `mode` | `?mode=2d` | 2D表示で開始する |
 | `basemap` | `?basemap=pale-dark` | 背景地図（`photo-dark` / `pale-dark` / `photo` / `std`） |
 | `present` | `?present=1` | パネルを隠した状態で開始する |
+| `reg` | `?reg=1` | 交通規制区間を表示した状態で開始する |
 
 ## コースデータについて（重要）
 
@@ -46,7 +48,13 @@ python3 tools/fetch_osm.py
 python3 tools/mkspec.py '{"out":"tools/.cache/spec.json"}'
 python3 tools/route.py tools/.cache/osm_ways.json tools/.cache/spec.json tools/.cache/courses_raw.json
 python3 tools/build_data.py tools/.cache/courses_raw.json
+# 交通規制区間
+python3 tools/build_regulation.py spec
+python3 tools/route.py tools/.cache/osm_ways.json tools/.cache/reg_spec.json tools/.cache/reg_raw.json
+python3 tools/build_regulation.py build
 ```
+
+![regulation](docs/img/regulation-2d.png)
 
 ## 技術構成
 
@@ -70,7 +78,7 @@ python3 -m http.server 8000
 
 ## Phase 2 以降（未実装・拡張を想定した構造）
 
-AIデバイスの設置地点、歩行者・車両の通過数（3Dの柱）、ヒートマップ、時間帯別の再生、通常時と大会当日の比較、コース候補の比較、交通規制区間。
+AIデバイスの設置地点、歩行者・車両の通過数（3Dの柱）、ヒートマップ、時間帯別の再生、通常時と大会当日の比較、コース候補の比較。（交通規制区間は Phase 1 で実装済み）
 各機能は `js/layers/` にモジュールを追加し、`LayerRegistry` に登録すれば追加できます（[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 参照）。
 
 ## 出典・ライセンス

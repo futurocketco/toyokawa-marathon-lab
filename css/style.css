@@ -126,6 +126,17 @@ select option { background: #0a1220; }
 #selectionBody .sel-name { font-size: 16px; font-weight: 700; color: #fff; }
 #selectionBody .sel-kind { font-family: var(--mono); font-size: 10px; color: var(--cyan); letter-spacing: 0.1em; }
 
+.legend { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 11.5px; }
+.legend i { display: inline-block; width: 26px; height: 6px; margin-right: 8px; vertical-align: 2px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--c) 0 7px, color-mix(in srgb, var(--c) 25%, transparent) 7px 11px); box-shadow: 0 0 6px var(--c); }
+.timebar { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 4px; background: rgba(255,255,255,0.02); }
+.timebar-head { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+.timebar-head b { font-family: var(--mono); color: var(--amber); font-size: 13px; }
+.timebar input[type=range] { width: 100%; accent-color: #ff3355; margin: 8px 0 2px; }
+.timebar-scale { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9px; color: #6c8098; }
+.reg-active { font-size: 11px; color: #ffb3c0; min-height: 14px; padding-bottom: 4px; }
+.note a { color: #8fd8ff; }
+
 /* ---------- status bar ---------- */
 .statusbar { position: fixed; left: 14px; right: 14px; bottom: 10px; height: 28px; border-radius: 8px; display: flex; align-items: center; gap: 22px; padding: 0 14px; font-family: var(--mono); font-size: 11px; color: #8fb5d1; z-index: 5; }
 .statusbar .grow { flex: 1; }

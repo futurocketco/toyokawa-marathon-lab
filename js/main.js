@@ -5,6 +5,7 @@ import { LayerRegistry, createBus } from './core/layer-registry.js';
 import { plateauBuildingsLayer } from './layers/plateau-buildings.js';
 import { courseLayer } from './layers/course.js';
 import { poiLayer } from './layers/poi.js';
+import { regulationLayer, REGULATION_STYLE } from './layers/regulation.js';
 import { plannedLayers } from './layers/planned.js';
 import * as ui from './ui/panels.js';
 
@@ -20,6 +21,7 @@ setViewImmediate(Cesium, viewer, params.get('view') || CONFIG.defaultView);
 
 const registry = new LayerRegistry({ Cesium, viewer, config: CONFIG, bus });
 registry.register(plateauBuildingsLayer);
+registry.register(regulationLayer);
 registry.register(courseLayer);
 registry.register(poiLayer);
 plannedLayers.forEach((l) => registry.register(l));
@@ -38,11 +40,13 @@ const toggles = [
   { id: 'plateau-bldg', label: 'PLATEAU 建築物モデル（LOD2）', on: true },
   { id: 'courses', label: 'マラソンコース', on: true },
   { id: 'poi', label: 'スタート / 主要交差点', on: true },
+  { id: 'regulation', label: '交通規制区間（2025年大会）', on: params.get('reg') === '1' },
   { id: 'runners', label: 'ランナー動線アニメーション', on: true },
 ];
 ui.renderLayerList(toggles, (id, on) => {
   if (id === 'runners') bus.emit('runners:toggle', on);
   else registry.setVisible(id, on);
+  if (id === 'regulation') document.getElementById('regCard').hidden = !on;
 });
 
 document.getElementById('btnPresent').addEventListener('click', () => document.body.classList.toggle('present'));
@@ -82,7 +86,10 @@ handler.setInputAction((click) => {
   const ent = picked?.id;
   if (ent?.properties) {
     const p = ent.properties.getValue(Cesium.JulianDate.now());
-    if (p.kind === 'km') {
+    if (p.kind === 'regulation') {
+      ui.showSelection(`<div class="sel-kind">TRAFFIC REGULATION</div><div class="sel-name">${p.label}</div>
+        ${REGULATION_STYLE[p.type].label}<br>規制時間: <b>${p.start}〜${p.end}</b>（予定）<br><small>${p.note}</small>`);
+    } else if (p.kind === 'km') {
       ui.showSelection(`<div class="sel-kind">KM MARKER · ${p.course.toUpperCase()}</div><div class="sel-name">${p.km} km 地点</div>
         途中制限時刻: <b>${p.cutoff || '—'}</b><br><small>位置は再現ルート上の推定</small>`);
     } else {
@@ -105,6 +112,10 @@ viewer.scene.postRender.addEventListener(() => {
   ui.setStatus('stLoad', 'LOADING PLATEAU / COURSE DATA…', 'loading');
   await registry.initAll();
   ui.renderCourseList(courseLayer.courses, bus);
+  if (regulationLayer.ready) {
+    ui.renderRegulation(regulationLayer, REGULATION_STYLE, bus);
+    if (params.get('reg') === '1') { registry.setVisible('regulation', true); document.getElementById('regCard').hidden = false; }
+  }
   const failed = registry.list().filter((l) => l.error);
   if (failed.length) ui.setStatus('stLoad', `LOAD ERROR: ${failed.map((l) => l.id).join(', ')}`, 'loading');
   else ui.setStatus('stLoad', '● DATA READY', 'loading ok');

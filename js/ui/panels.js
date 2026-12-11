@@ -100,3 +100,40 @@ export function setStatus(id, text, cls) {
   el.textContent = text;
   if (cls !== undefined) el.className = cls;
 }
+
+export function renderRegulation(layer, styles, bus) {
+  const st = layer.stats();
+  const meta = layer.meta;
+  const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  $('#regBody').innerHTML = `
+    <div class="legend">
+      ${Object.entries(styles).map(([, s]) => `<div><i style="--c:${s.css}"></i>${s.label}</div>`).join('')}
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><span>通行止め 延長（概算）</span><b>${st.closedKm.toFixed(1)}<em>km</em></b></div>
+      <div class="kpi"><span>片側規制 延長（概算）</span><b>${st.oneLaneKm.toFixed(1)}<em>km</em></b></div>
+    </div>
+    <div class="timebar">
+      <div class="timebar-head"><span>規制タイムライン</span><b id="regClock">ALL</b></div>
+      <input type="range" id="regTime" min="570" max="750" step="5" value="570">
+      <div class="timebar-scale"><span>09:30</span><span>10:00</span><span>11:00</span><span>12:00</span><span>12:30</span></div>
+      <label class="toggle"><span>時刻で絞り込む</span><input type="checkbox" id="regFilter"><span class="sw"></span></label>
+      <div class="reg-active" id="regActive"></div>
+    </div>
+    <p class="note">豊川市「<a href="${meta.source_page}" target="_blank" rel="noopener">交通規制のお知らせ</a>」の<a href="${meta.source}" target="_blank" rel="noopener">交通規制図</a>（模式図）の赤線区間を、道路中心線上に置いた概略です。最終ランナーの通過後、順次規制が解除されます（区間ごとの解除時刻は公表されていません）。</p>`;
+  const range = $('#regTime');
+  const filter = $('#regFilter');
+  const update = () => {
+    const m = Number(range.value);
+    const on = filter.checked;
+    $('#regClock').textContent = on ? fmt(m) : 'ALL';
+    const act = layer.activeAt(m);
+    $('#regActive').textContent = on
+      ? (act.length ? `${fmt(m)} 時点: 規制中 ${act.length} 区間${act.some((a) => a.props.type === 'one-lane') ? '（姫街道 片側規制を含む）' : ''}` : `${fmt(m)} 時点: 規制なし`)
+      : '';
+    bus.emit('regulation:time', on ? m : null);
+  };
+  range.addEventListener('input', () => { if (!filter.checked) filter.checked = true; update(); });
+  filter.addEventListener('change', update);
+  update();
+}
