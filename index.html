@@ -37,6 +37,7 @@
         <button data-display="course" class="on">マラソンコース</button>
         <button data-display="regulation">交通規制</button>
         <button data-display="both">重ねて表示</button>
+        <button data-display="traffic">交通分析</button>
       </div>
       <div class="seg" id="modeSeg" role="tablist" aria-label="表示モード">
         <button data-mode="3d" class="on">3D</button>
@@ -83,6 +84,10 @@
       <h3><span class="h-idx">SEL</span>SELECTION</h3>
       <div id="selectionBody"></div>
     </section>
+    <section id="trCard" hidden>
+      <h3><span class="h-idx">TRF</span>ROAD TRAFFIC<small>国の平日調査＋試算</small></h3>
+      <div id="trBody" class="brief"></div>
+    </section>
     <section id="camCard" hidden>
       <h3><span class="h-idx">CAM</span>AI CAMERA<small id="camSource"></small></h3>
       <div id="camBody" class="brief"></div>
@@ -114,6 +119,7 @@
         <li><b>地形・背景</b> 国土地理院 標高タイル（DEM10B）・地理院タイル（一部加工）</li>
         <li><b>コース</b> 豊川市「2025トヨカワシティマラソン大会 開催要項」コース図</li>
         <li><b>交通規制</b> 豊川市「交通規制のお知らせ」・<a href="https://www.city.toyokawa.lg.jp/material/files/group/48/toyokawacitymkisei.pdf" target="_blank" rel="noopener">公式交通規制図（PDF）</a></li>
+        <li><b>道路交通</b> 国土交通省「<a href="https://www.mlit.go.jp/road/census/r3/" target="_blank" rel="noopener">令和3年度 道路交通センサス</a>」を加工（平日調査。日曜・大会当日の値は推計・シミュレーション）</li>
         <li><b>道路形状</b> © OpenStreetMap contributors (ODbL)</li>
         <li><b>ランナー</b> シミュレーション（仮定値・実測ではありません）</li>
         <li><b>AIカメラ</b> 提案用の仮想配置（実機は未設置）</li>

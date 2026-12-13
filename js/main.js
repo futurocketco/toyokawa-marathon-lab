@@ -8,12 +8,14 @@ import { poiLayer } from './layers/poi.js';
 import { regulationLayer } from './layers/regulation.js';
 import { runnersLayer } from './layers/runners.js';
 import { camerasLayer } from './layers/cameras.js';
+import { trafficLayer, EVENT_VIEWS } from './layers/traffic.js';
 import { plannedLayers } from './layers/planned.js';
 import { SimClock } from './sim/clock.js';
 import { toSec, hm } from './sim/runner-model.js';
 import * as ui from './ui/panels.js';
 import * as simui from './ui/sim-ui.js';
 import { SimCameraFeed, loadRecordFeed } from './sim/camera-feed.js';
+import { initTrafficPanel, renderRoad, updateRoad, renderCandidate } from './ui/traffic-ui.js';
 import { initCameraPanel, renderCameraSelection, updateCameraSelection } from './ui/camera-ui.js';
 
 const Cesium = window.Cesium;
@@ -31,9 +33,10 @@ let basemap = params.get('basemap') || CONFIG.basemaps[0].id;
 setBasemap(Cesium, viewer, basemap);
 setViewImmediate(Cesium, viewer, params.get('view') || CONFIG.defaultView);
 
-const registry = new LayerRegistry({ Cesium, viewer, config: CONFIG, bus, courseLayer });
+const registry = new LayerRegistry({ Cesium, viewer, config: CONFIG, bus, courseLayer, regulationLayer });
 registry.register(plateauBuildingsLayer);
 registry.register(regulationLayer);
+registry.register(trafficLayer); // after regulationLayer (uses its closures)
 registry.register(courseLayer);
 registry.register(runnersLayer); // after courseLayer (uses its geometry)
 registry.register(poiLayer);
@@ -55,25 +58,33 @@ const toggles = [
   { id: 'courses', label: 'マラソンコース', on: true },
   { id: 'runners', label: 'ランナー（3,200人シミュレーション）', on: true },
   { id: 'regulation', label: '交通規制（2025年大会）', on: true },
+  { id: 'traffic', label: '道路交通量（センサス・試算）', on: false },
   { id: 'poi', label: 'スタート / 主要交差点', on: true },
   { id: 'cameras', label: 'AIカメラ（仮想・8地点）', on: true },
 ];
+let trafficUi = null;
 const layerUi = ui.renderLayerList(toggles, (id, on) => applyLayer(id, on));
 function applyLayer(id, on) {
   registry.setVisible(id, on);
   layerUi.set(id, on);
   if (id === 'regulation') document.getElementById('regCard').hidden = !on;
+  if (id === 'traffic') {
+    if (regulationLayer.ready) regulationLayer.setArrowsOnly(on);
+    document.getElementById('trCard').hidden = !on || !trafficUi;
+    if (!on && ['road', 'candidate'].includes(selection?.kind)) { selection = null; renderSelection(); }
+  }
   if (id === 'cameras') {
     document.getElementById('camCard').hidden = !on || !camerasLayer.feed;
     if (!on && selection?.kind === 'camera') { selection = null; renderSelection(); }
   }
 }
 
-// Display mode: course / regulation / both
+// Display mode: course / regulation / both / traffic (road traffic with the regulation on top)
 function setDisplay(mode) {
   document.querySelectorAll('#displaySeg button').forEach((b) => b.classList.toggle('on', b.dataset.display === mode));
   applyLayer('courses', mode !== 'regulation');
   applyLayer('regulation', mode !== 'course');
+  applyLayer('traffic', mode === 'traffic');
   poiLayer.setFilter?.(mode === 'course' ? 'course' : 'all');
   document.body.dataset.display = mode;
 }
@@ -127,6 +138,9 @@ viewer.scene.postRender.addEventListener(() => {
 let selection = null; // { kind, ... }
 function renderSelection() {
   camerasLayer.select(selection?.kind === 'camera' ? selection.id : null);
+  trafficLayer.select(selection?.kind === 'road' ? selection.id : null);
+  if (selection?.kind === 'road') { ui.showSelection(renderRoad(selection.id)); return updateRoad(selection.id); }
+  if (selection?.kind === 'candidate') return ui.showSelection(renderCandidate(selection.index));
   if (selection?.kind === 'camera') {
     ui.showSelection(renderCameraSelection(camerasLayer, selection.id));
     return updateCameraSelection(camerasLayer, selection.id, clock.time);
@@ -138,7 +152,8 @@ function renderSelection() {
 }
 bus.on('clock:tick', () => {
   if (selection?.kind === 'camera') updateCameraSelection(camerasLayer, selection.id, clock.time); // in place: keeps hover / open table
-  else if (selection && selection.kind !== 'static') renderSelection();
+  else if (selection?.kind === 'road') updateRoad(selection.id);
+  else if (selection && !['static', 'candidate'].includes(selection.kind)) renderSelection();
 });
 const selectCamera = (id) => {
   selection = { kind: 'camera', id };
@@ -149,6 +164,8 @@ const selectCamera = (id) => {
 handler.setInputAction((click) => {
   const cam = camerasLayer.hitTest(click.position); // before scene.pick: runners may cover the chip
   if (cam) return selectCamera(cam);
+  const road = trafficLayer.pick(click.position); // roads lie under buildings, runners and the regulation lines
+  if (road) { selection = road; return renderSelection(); }
   const picked = viewer.scene.pick(click.position);
   if (picked instanceof Cesium.Cesium3DTileFeature) {
     const h = picked.getProperty('bldg:measuredHeight');
@@ -229,10 +246,24 @@ handler.setInputAction((click) => {
     applyLayer('cameras', true);
     if (camerasLayer.byId(params.get('cam'))) selectCamera(params.get('cam'));
   }
+  if (trafficLayer.ready) {
+    const pos = new Map(poiLayer.features.map((f) => [f.properties.id, f.geometry.coordinates]));
+    trafficLayer.setCameras(camerasLayer.cameras.map((c) => ({ id: c.id, name: c.name, pos: pos.get(c.intersection_id) })).filter((c) => c.pos));
+    trafficUi = initTrafficPanel({
+      trafficLayer, clock, bus,
+      onSelect: (id, index) => { selection = index != null ? { kind: 'candidate', index } : { kind: 'road', id }; renderSelection(); document.getElementById('rightPanel').scrollTo({ top: 0, behavior: 'smooth' }); },
+      fly: (p) => viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(p[0], p[1], CONFIG.geoidHeight + 15), 1), { duration: 1.2, offset: new Cesium.HeadingPitchRange(viewer.camera.heading, Math.max(-Math.PI / 2, viewer.camera.pitch), 1800) }),
+      onView: (v) => { if (trafficLayer.on && EVENT_VIEWS.includes(v)) applyLayer('regulation', true); },
+    });
+    trafficUi.setView(params.get('traffic') || 'weekday');
+    bus.on('traffic:params', () => { if (['road', 'candidate'].includes(selection?.kind)) { if (selection.kind === 'candidate') selection = null; renderSelection(); } });
+    window.tml.traffic = trafficLayer;
+  }
   if (regulationLayer.ready) simui.initRegulationPanel(regulationLayer, clock, bus);
-  setDisplay(params.get('display') || 'course');
+  setDisplay(params.get('display') || (params.get('traffic') ? 'traffic' : 'course'));
   if (params.get('reg') === '1') setDisplay('both');
   clock.set(clock.time);
+  if (trafficUi && params.get('counts')) trafficUi.useCounts(params.get('counts'));
 
   const showError = () => ui.setStatus('stLoad', `LOAD ERROR: ${registry.list().filter((l) => l.error).map((l) => l.id).join(', ')}`, 'loading');
   bus.on('layer:error', showError);

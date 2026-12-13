@@ -184,6 +184,7 @@ export const regulationLayer = {
         it.line.polyline.material = isOpen ? color.withAlpha(0.9)
           : new C.PolylineDashMaterialProperty({ color: color.withAlpha(0.95), gapColor: color.withAlpha(0.3), dashLength: it.props.type === 'closed' ? 18 : 12 });
         it.entities.forEach((e) => { e.show = on; });
+        if (isOpen && this.arrowsOnly) it.line.show = false; // traffic view: keep the direction arrows, free the road for its own colour
       } else if (st === 'scheduled') {
         it.line.polyline.material = new C.PolylineDashMaterialProperty({ color: color.withAlpha(0.28), gapColor: C.Color.TRANSPARENT, dashLength: 10 });
         it.line.show = on && !isOpen;
@@ -223,6 +224,8 @@ export const regulationLayer = {
       covered: it.covered, state: this.stateOf(it), note: p.note,
     };
   },
+
+  setArrowsOnly(on) { if (on !== !!this.arrowsOnly) { this.arrowsOnly = on; this._apply(true); } },
 
   setVisible(on) {
     this.on = on;

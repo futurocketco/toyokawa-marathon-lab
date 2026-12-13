@@ -46,6 +46,7 @@ export const CONFIG = {
     himekaido: { label: '姫街道区間', target: [137.3748, 34.8262], heading: -60, pitch: -28, range: 1100 },
     honohara: { label: '穂ノ原エリア', target: [137.3715, 34.8370], heading: 10, pitch: -38, range: 1700 },
     top: { label: '真上から', target: [137.3756, 34.8325], heading: 0, pitch: -90, range: 3800 },
+    wide: { label: '広域（迂回路）', target: [137.3735, 34.8300], heading: 0, pitch: -62, range: 7600 },
   },
   defaultView: 'overview',
 

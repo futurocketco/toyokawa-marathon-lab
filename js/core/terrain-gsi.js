@@ -69,3 +69,9 @@ export function createGsiTerrainProvider(Cesium, { size = 33 } = {}) {
     },
   });
 }
+
+/** Synchronous (lon, lat) -> ellipsoidal height, for layers that drape many lines at once. */
+export async function heightSampler() {
+  const grids = await ready.catch(() => null);
+  return (lon, lat) => (grids ? heightAt(grids, lon, lat) : 0) + CONFIG.geoidHeight;
+}
