@@ -111,10 +111,26 @@ python3 -m http.server 8000
 AIデバイスの設置地点、歩行者・車両の通過数（3Dの柱）、ヒートマップ、通常時と大会当日の比較、コース候補の比較、シミュレーションと実測値の比較。
 各機能は `js/layers/` にモジュールを追加し、`LayerRegistry` に登録すれば追加できます（[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 参照）。
 
-## 出典・ライセンス
+## 出典（第三者データ・ライブラリ）
 
 - 3D都市モデル：国土交通省 Project PLATEAU（豊川市 2022年度）
 - 地形・背景地図：国土地理院（地理院タイル）
 - コース：豊川市「2025トヨカワシティマラソン大会 開催要項」コース図・交通規制図をもとに作成
 - 道路形状：© OpenStreetMap contributors（ODbL）。`data/courses.geojson` は OSM から派生したデータです
 - CesiumJS：Apache License 2.0
+
+## Copyright & License
+
+**© 2026 FutuRocket Inc. All Rights Reserved.**
+
+**日本語**
+- FutuRocket株式会社が独自に開発した部分（ソースコード、画面デザイン、文書など）の著作権は同社に帰属し、すべての権利を留保します。
+- 本リポジトリは、技術紹介・営業・評価用のデモとして公開しています。**オープンソースではなく、独自開発部分にMIT等のオープンソースライセンスは付与していません。**
+- 複製、改変、再配布、商用利用などには、書面による事前の許諾が必要です。ただし、デモサイトの閲覧、GitHubの利用規約で認められた閲覧・フォーク等、法令で認められた利用は妨げません。詳しくは [LICENSE](LICENSE) をご覧ください。
+- PLATEAU、国土地理院、OpenStreetMap、CesiumJS などの第三者のデータ・ソフトウェアには、それぞれの条件が適用されます（[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
+
+**English**
+- FutuRocket Inc. owns the copyright in the parts it developed (source code, interface design, documentation, etc.) and reserves all rights.
+- This repository is public as a demo for technical introduction, sales and evaluation. **It is not open source: no open source license, such as MIT, is granted for the parts developed by FutuRocket.**
+- Copying, modification, redistribution or commercial use requires prior written permission. This does not restrict viewing the demo site, viewing and forking as allowed by GitHub's Terms of Service, or uses permitted by law. See [LICENSE](LICENSE).
+- Third-party data and software, including PLATEAU, GSI, OpenStreetMap and CesiumJS, remain under their own terms. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

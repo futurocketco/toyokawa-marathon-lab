@@ -137,6 +137,8 @@ select option { background: #0a1220; }
 /* ---------- status bar ---------- */
 .statusbar { position: fixed; left: 14px; right: 14px; bottom: 10px; height: 28px; border-radius: 8px; display: flex; align-items: center; gap: 22px; padding: 0 14px; font-family: var(--mono); font-size: 11px; color: #8fb5d1; z-index: 5; }
 .statusbar .grow { flex: 1; }
+.statusbar .copyright { font-family: var(--sans); font-size: 9.5px; color: #8196ad; white-space: nowrap; }
+@media (max-width: 900px) { .statusbar { gap: 12px; } .statusbar span:not(.copyright):not(.grow):not(#stLoad) { display: none; } }
 .loading { color: var(--amber); }
 .loading.ok { color: var(--green); }
 
