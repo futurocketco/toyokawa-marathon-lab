@@ -23,7 +23,7 @@ export const plateauBuildingsLayer = {
 
   async init({ Cesium, viewer }) {
     const tileset = await Cesium.Cesium3DTileset.fromUrl(CONFIG.sources.plateau.lod2, {
-      maximumScreenSpaceError: 12,
+      maximumScreenSpaceError: 8,
       dynamicScreenSpaceError: true,
       skipLevelOfDetail: true,
       cacheBytes: 768 * 1024 * 1024,

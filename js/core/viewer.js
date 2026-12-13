@@ -34,23 +34,29 @@ export function createViewer(Cesium, containerId) {
   scene.moon.show = false;
   scene.fog.enabled = true;
   scene.fog.density = 0.00018;
-  scene.globe.maximumScreenSpaceError = 1.5;
   scene.highDynamicRange = false;
-  scene.postProcessStages.fxaa.enabled = true;
-  viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, 2);
-
-  // Soft bloom gives the course lines a neon "control room" glow.
-  const bloom = scene.postProcessStages.bloom;
-  bloom.enabled = true;
-  bloom.uniforms.glowOnly = false;
-  bloom.uniforms.contrast = 128;
-  bloom.uniforms.brightness = -0.42;
-  bloom.uniforms.delta = 1.0;
-  bloom.uniforms.sigma = 2.2;
-  bloom.uniforms.stepSize = 1.0;
+  // Sharpness: edges are smoothed by MSAA only. FXAA and bloom are full-screen passes that also
+  // smear the aerial photo, building edges and label text; the course lines have their own glow.
+  scene.postProcessStages.fxaa.enabled = false;
+  scene.postProcessStages.bloom.enabled = false;
+  syncResolution(viewer);
 
   viewer.creditDisplay.addStaticCredit(new Cesium.Credit(CONFIG.sources.gsi.credit, true));
   return viewer;
+}
+
+/** Draw 1:1 in physical pixels (DPR capped at 2) and keep doing so after browser zoom / monitor changes. */
+function syncResolution(viewer) {
+  viewer.useBrowserRecommendedResolution = false; // Cesium then multiplies by devicePixelRatio on every resize
+  const apply = () => {
+    const dpr = window.devicePixelRatio || 1;
+    viewer.resolutionScale = Math.min(1, 2 / dpr);
+    // Cesium divides the LOD error by the pixel ratio, i.e. loads no extra detail on high-DPI
+    // screens. Compensate (up to 1.5x) so the aerial photo is not magnified there.
+    viewer.scene.globe.maximumScreenSpaceError = 1.33 / Math.min(Math.max(dpr, 1), 1.5);
+    window.matchMedia(`(resolution: ${dpr}dppx)`).addEventListener('change', apply, { once: true });
+  };
+  apply();
 }
 
 // ---------- basemaps ----------
@@ -65,6 +71,8 @@ export function setBasemap(Cesium, viewer, id) {
     rectangle: Cesium.Rectangle.fromDegrees(122, 20, 154, 46),
     credit: new Cesium.Credit('地理院タイル', false),
   });
+  // a failed tile would otherwise stay as a magnified low-resolution parent for the whole session
+  provider.errorEvent.addEventListener((err) => { if (err.timesRetried < 3 && err.error?.statusCode !== 404) err.retry = true; });
   const layer = layers.addImageryProvider(provider, 0);
   Object.assign(layer, def.adjust);
   viewer._tmlBase = layer;
@@ -119,6 +127,7 @@ export function setMode(Cesium, viewer, mode) {
       duration: 1.2,
       complete: () => {
         cam.switchToOrthographicFrustum();
+        cam.frustum.width = range * 1.1; // Cesium derives it by picking the ground, which is wrong until tiles are loaded
         viewer.scene.requestRender();
       },
     });

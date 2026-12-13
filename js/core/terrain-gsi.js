@@ -26,7 +26,7 @@ function loadDemTile(z, x, y) {
       }
       return out;
     })
-    .catch(() => null);
+    .catch(() => { tileCache.delete(key); return null; }); // network error: allow a later retry
   tileCache.set(key, p);
   return p;
 }
