@@ -1,85 +1,71 @@
-// GSI (国土地理院) DEM PNG tiles -> Cesium terrain, without Cesium ion.
-// Encoding spec: https://maps.gsi.go.jp/development/demtile.html
-//   x = 2^16 R + 2^8 G + B ;  x < 2^23 -> h = x * 0.01 ; x = 2^23 -> NA ; x > 2^23 -> h = (x - 2^24) * 0.01
-
+// Terrain from GSI (国土地理院) elevation tiles, baked into one small file so that the ground does not
+// have to wait for ~60 DEM tiles (about 6 MB) before it can be refined. No Cesium ion.
+// Rebuild with tools/build_terrain.mjs.
 import { CONFIG } from '../config.js';
+import { GRIDS } from './terrain-grids.js';
 
-const tileCache = new Map(); // key -> Promise<Float32Array|null>
+const BLEND = 0.006; // deg: the fine grid fades into the coarse one near its border
 
-function loadDemTile(z, x, y) {
-  const key = `${z}/${x}/${y}`;
-  if (tileCache.has(key)) return tileCache.get(key);
-  const url = CONFIG.sources.gsi.dem.replace('{z}', z).replace('{x}', x).replace('{y}', y);
-  const p = fetch(url)
-    .then((r) => (r.ok ? r.blob() : null))
-    .then((blob) => (blob ? createImageBitmap(blob) : null))
-    .then((bmp) => {
-      if (!bmp) return null;
-      const canvas = new OffscreenCanvas(256, 256);
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(bmp, 0, 0);
-      const px = ctx.getImageData(0, 0, 256, 256).data;
-      const out = new Float32Array(256 * 256);
-      for (let i = 0; i < out.length; i++) {
-        const v = px[i * 4] * 65536 + px[i * 4 + 1] * 256 + px[i * 4 + 2];
-        out[i] = v === 8388608 ? NaN : (v < 8388608 ? v : v - 16777216) * 0.01;
-      }
-      return out;
-    })
-    .catch(() => { tileCache.delete(key); return null; }); // network error: allow a later retry
-  tileCache.set(key, p);
-  return p;
+const ready = (async () => {
+  const res = await fetch('data/terrain.bin.gz');
+  if (!res.ok) throw new Error(`terrain: HTTP ${res.status}`);
+  const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  let offset = 0;
+  return GRIDS.map((g) => {
+    const data = new Int16Array(buf, offset, g.nx * g.ny);
+    offset += data.byteLength;
+    for (let j = 0; j < g.ny; j++) for (let i = 1; i < g.nx; i++) data[j * g.nx + i] += data[j * g.nx + i - 1]; // undo row deltas
+    return { ...g, data };
+  });
+})();
+ready.catch((err) => console.error('[terrain] using flat ground:', err));
+
+/** Bilinear height (m), clamped to the grid edge. */
+function sample(g, lon, lat) {
+  const x = Math.max(0, Math.min(g.nx - 1.001, (lon - g.west) / g.step));
+  const y = Math.max(0, Math.min(g.ny - 1.001, (g.north - lat) / g.step));
+  const i = Math.floor(x);
+  const j = Math.floor(y);
+  const u = x - i;
+  const v = y - j;
+  const k = j * g.nx + i;
+  const d = g.data;
+  return ((d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[k + g.nx] * (1 - u) + d[k + g.nx + 1] * u) * v) / 10;
 }
 
-function lonLatToTilePixel(lon, lat, z) {
-  const n = 2 ** z;
-  const x = ((lon + 180) / 360) * n;
-  const s = Math.sin((lat * Math.PI) / 180);
-  const y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
-  return { tx: Math.floor(x), ty: Math.floor(y), px: (x - Math.floor(x)) * 256, py: (y - Math.floor(y)) * 256 };
-}
-
-/** Orthometric height (m) from GSI DEM, nearest-pixel. Returns 0 where no data (sea / outside Japan). */
-export async function demHeight(lon, lat, z = CONFIG.sources.gsi.demMaxZoom) {
-  const { tx, ty, px, py } = lonLatToTilePixel(lon, lat, z);
-  const tile = await loadDemTile(z, tx, ty);
-  if (!tile) return 0;
-  const h = tile[Math.min(255, Math.floor(py)) * 256 + Math.min(255, Math.floor(px))];
-  return Number.isNaN(h) ? 0 : h;
+function heightAt([fine, coarse], lon, lat) {
+  const inside = Math.min(lon - fine.west, fine.west + (fine.nx - 1) * fine.step - lon, fine.north - lat, lat - (fine.north - (fine.ny - 1) * fine.step));
+  if (inside >= BLEND) return sample(fine, lon, lat);
+  const c = sample(coarse, lon, lat);
+  return inside <= 0 ? c : c + (sample(fine, lon, lat) - c) * (inside / BLEND);
 }
 
 /** Ellipsoidal height (m), aligned with PLATEAU 3D Tiles. */
 export async function ellipsoidHeight(lon, lat) {
-  return (await demHeight(lon, lat)) + CONFIG.geoidHeight;
+  const grids = await ready.catch(() => null);
+  return (grids ? heightAt(grids, lon, lat) : 0) + CONFIG.geoidHeight;
 }
 
-export function createGsiTerrainProvider(Cesium, { size = 33, minLevel = 9 } = {}) {
+export function createGsiTerrainProvider(Cesium, { size = 33 } = {}) {
   const tilingScheme = new Cesium.GeographicTilingScheme();
-  const geoid = CONFIG.geoidHeight;
-  const flat = new Float32Array(size * size).fill(0);
   return new Cesium.CustomHeightmapTerrainProvider({
     width: size,
     height: size,
     tilingScheme,
-    callback: (x, y, level) => {
-      if (level < minLevel) return flat;
+    callback: async (x, y, level) => {
+      const grids = await ready.catch(() => null);
       const rect = tilingScheme.tileXYToRectangle(x, y, level);
       const west = Cesium.Math.toDegrees(rect.west);
       const north = Cesium.Math.toDegrees(rect.north);
       const dLon = Cesium.Math.toDegrees(rect.width) / (size - 1);
       const dLat = Cesium.Math.toDegrees(rect.height) / (size - 1);
-      const z = Math.min(CONFIG.sources.gsi.demMaxZoom, level + 1);
-      const jobs = [];
-      for (let j = 0; j < size; j++) {
-        for (let i = 0; i < size; i++) {
-          jobs.push(demHeight(west + i * dLon, north - j * dLat, z));
+      const out = new Float32Array(size * size).fill(CONFIG.geoidHeight);
+      if (grids) {
+        for (let j = 0; j < size; j++) {
+          for (let i = 0; i < size; i++) out[j * size + i] += heightAt(grids, west + i * dLon, north - j * dLat);
         }
       }
-      return Promise.all(jobs).then((hs) => {
-        const out = new Float32Array(size * size);
-        for (let k = 0; k < hs.length; k++) out[k] = hs[k] === 0 ? 0 : hs[k] + geoid;
-        return out;
-      });
+      return out;
     },
   });
 }

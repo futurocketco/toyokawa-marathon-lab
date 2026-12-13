@@ -55,7 +55,7 @@
 | `display` | `?display=both` | 表示内容（`course` / `regulation` / `both`） |
 | `t` / `paused` / `speed` | `?t=11:05&paused=1&speed=30` | シミュレーションの開始時刻・一時停止・再生速度 |
 | `cam` / `feed` | `?cam=CAM-06&feed=sample` | 選択するカメラ・カメラの計測データ |
-| `basemap` | `?basemap=pale-dark` | 背景地図（`photo-dark` / `pale-dark` / `photo` / `std`） |
+| `basemap` | `?basemap=pale-dark` | 背景地図（既定 `photo` / `photo-dark` / `pale-dark` / `std`） |
 | `present` | `?present=1` | パネルを隠した状態で開始する |
 
 ![regulation](docs/img/regulation-2d.png)

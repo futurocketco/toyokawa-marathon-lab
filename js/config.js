@@ -22,20 +22,21 @@ export const CONFIG = {
       credit: '出典: 国土交通省 Project PLATEAU（豊川市 2022年度）',
     },
     gsi: {
-      dem: 'https://cyberjapandata.gsi.go.jp/xyz/dem_png/{z}/{x}/{y}.png',
-      demMaxZoom: 14,
       photo: 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',
       pale: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
       std: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
       credit: '国土地理院（地理院タイル）',
+      // one light aerial image of the course area, shown until the detailed tiles arrive (tools/build_ground.html)
+      quickPhoto: { url: 'data/ground.jpg', size: 1536, rect: [137.3400879, 34.8047829, 137.4060059, 34.8588905] },
     },
   },
 
   basemaps: [
-    { id: 'photo-dark', label: '航空写真（ダーク）', url: 'photo', minZoom: 2, maxZoom: 18, adjust: { brightness: 0.42, contrast: 1.15, saturation: 0.35, gamma: 1.0 } },
-    { id: 'pale-dark', label: '淡色地図（ダーク）', url: 'pale', minZoom: 5, maxZoom: 18, adjust: { brightness: 0.24, contrast: 1.6, saturation: 0.0, gamma: 0.9 } },
-    { id: 'photo', label: '航空写真', url: 'photo', minZoom: 2, maxZoom: 18, adjust: { brightness: 1, contrast: 1, saturation: 1, gamma: 1 } },
-    { id: 'std', label: '標準地図', url: 'std', minZoom: 2, maxZoom: 18, adjust: { brightness: 1, contrast: 1, saturation: 1, gamma: 1 } },
+    // the first entry is the default
+    { id: 'photo', label: '航空写真', url: 'photo', minZoom: 10, maxZoom: 18, adjust: { brightness: 1, contrast: 1, saturation: 1, gamma: 1 } },
+    { id: 'photo-dark', label: '航空写真（ダーク）', url: 'photo', minZoom: 10, maxZoom: 18, adjust: { brightness: 0.42, contrast: 1.15, saturation: 0.35, gamma: 1.0 } },
+    { id: 'pale-dark', label: '淡色地図（ダーク）', url: 'pale', minZoom: 10, maxZoom: 18, adjust: { brightness: 0.24, contrast: 1.6, saturation: 0.0, gamma: 0.9 } },
+    { id: 'std', label: '標準地図', url: 'std', minZoom: 10, maxZoom: 18, adjust: { brightness: 1, contrast: 1, saturation: 1, gamma: 1 } },
   ],
 
   // Camera presets: target [lon, lat], heading/pitch in degrees, range in metres.

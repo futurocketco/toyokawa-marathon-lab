@@ -50,7 +50,7 @@ if (evalJs) { console.log('eval ->', JSON.stringify(await evaluate(evalJs))); aw
 await sleep(WAIT);
 // wait again for tiles after any camera change
 for (let i = 0; i < 60; i++) {
-  const st = await evaluate(`(() => { const t = window.tml; const ts = t.registry.layers.get('plateau-bldg').tileset; return ts.tilesLoaded && t.viewer.scene.globe.tilesLoaded; })()`);
+  const st = await evaluate(`(() => { const t = window.tml; const ts = t.registry.layers.get('plateau-bldg').tileset; return ts?.tilesLoaded && t.viewer.scene.globe.tilesLoaded; })()`);
   if (st) break; await sleep(500);
 }
 await sleep(1500);

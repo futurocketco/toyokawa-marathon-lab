@@ -234,13 +234,23 @@ handler.setInputAction((click) => {
   if (params.get('reg') === '1') setDisplay('both');
   clock.set(clock.time);
 
+  const showError = () => ui.setStatus('stLoad', `LOAD ERROR: ${registry.list().filter((l) => l.error).map((l) => l.id).join(', ')}`, 'loading');
+  bus.on('layer:error', showError);
   const failed = registry.list().filter((l) => l.error);
-  if (failed.length) ui.setStatus('stLoad', `LOAD ERROR: ${failed.map((l) => l.id).join(', ')}`, 'loading');
+  if (failed.length) showError();
   else {
-    // the ground looks soft until the detailed map tiles arrive: say so instead of "ready"
-    const showTiles = (n) => (n ? ui.setStatus('stLoad', `地図タイル読込中… 残り ${n}`, 'loading') : ui.setStatus('stLoad', '● DATA READY', 'loading ok'));
-    viewer.scene.globe.tileLoadProgressEvent.addEventListener(showTiles);
-    showTiles(viewer.scene.globe.tilesLoaded ? 0 : '…');
+    // say what is still streaming in instead of "ready"
+    let tiles = 0;
+    viewer.scene.globe.tileLoadProgressEvent.addEventListener((n) => { tiles = n; });
+    const showProgress = () => {
+      const bldg = plateauBuildingsLayer;
+      if (bldg.error) showError();
+      else if (tiles) ui.setStatus('stLoad', `地図タイル読込中… 残り ${tiles}`, 'loading');
+      else if (bldg.on !== false && !bldg.tileset?.tilesLoaded) ui.setStatus('stLoad', '3D建物 読込中…', 'loading');
+      else ui.setStatus('stLoad', '● DATA READY', 'loading ok');
+    };
+    showProgress();
+    setInterval(showProgress, 500);
   }
   if (params.get('mode') === '2d') document.querySelector('#modeSeg [data-mode="2d"]').click();
   if (params.get('present')) document.body.classList.add('present');

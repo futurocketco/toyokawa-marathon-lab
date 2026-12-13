@@ -34,12 +34,22 @@ export function createViewer(Cesium, containerId) {
   scene.moon.show = false;
   scene.fog.enabled = true;
   scene.fog.density = 0.00018;
+  scene.globe.preloadAncestors = false; // go straight for the tiles the view needs
   scene.highDynamicRange = false;
   // Sharpness: edges are smoothed by MSAA only. FXAA and bloom are full-screen passes that also
   // smear the aerial photo, building edges and label text; the course lines have their own glow.
   scene.postProcessStages.fxaa.enabled = false;
   scene.postProcessStages.bloom.enabled = false;
   syncResolution(viewer);
+
+  // resolves when the first view's ground tiles are all in place
+  viewer.tmlGroundLoaded = new Promise((resolve) => {
+    let started = false;
+    const off = scene.globe.tileLoadProgressEvent.addEventListener((n) => {
+      if (n > 0) started = true;
+      else if (started) { off(); resolve(); }
+    });
+  });
 
   viewer.creditDisplay.addStaticCredit(new Cesium.Credit(CONFIG.sources.gsi.credit, true));
   return viewer;
@@ -68,13 +78,26 @@ export function setBasemap(Cesium, viewer, id) {
     url: CONFIG.sources.gsi[def.url],
     minimumLevel: def.minZoom ?? 0,
     maximumLevel: def.maxZoom,
-    rectangle: Cesium.Rectangle.fromDegrees(122, 20, 154, 46),
+    // Only the region around the city, starting at z10: skips a chain of country-wide tiles on every load
+    rectangle: Cesium.Rectangle.fromDegrees(136.9, 34.4, 137.9, 35.3),
     credit: new Cesium.Credit('地理院タイル', false),
   });
   // a failed tile would otherwise stay as a magnified low-resolution parent for the whole session
   provider.errorEvent.addEventListener((err) => { if (err.timesRetried < 3 && err.error?.statusCode !== 404) err.retry = true; });
   const layer = layers.addImageryProvider(provider, 0);
   Object.assign(layer, def.adjust);
+  if (viewer._tmlQuick) { layers.remove(viewer._tmlQuick, true); viewer._tmlQuick = null; }
+  if (!viewer._tmlBase && def.url === 'photo') { // first load only
+    const q = CONFIG.sources.gsi.quickPhoto;
+    const quick = layers.addImageryProvider(new Cesium.SingleTileImageryProvider({
+      url: q.url, tileWidth: q.size, tileHeight: q.size, rectangle: Cesium.Rectangle.fromDegrees(...q.rect),
+    }));
+    Object.assign(quick, def.adjust);
+    viewer._tmlQuick = quick;
+    viewer.tmlGroundLoaded.then(() => {
+      if (viewer._tmlQuick === quick) { layers.remove(quick, true); viewer._tmlQuick = null; }
+    });
+  }
   viewer._tmlBase = layer;
   viewer.scene.requestRender();
   return def;

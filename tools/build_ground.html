@@ -1,0 +1,23 @@
+<!DOCTYPE html><meta charset="utf-8"><title>build data/ground.jpg</title>
+<!-- Stitches GSI seamlessphoto z15 tiles around the course into one JPEG (data/ground.jpg).
+     Open in a browser: the file is downloaded, and the rectangle for js/config.js is shown. -->
+<pre id="o"></pre><script type="module">
+const z = 15, n = 2 ** z;
+const X = (lon) => Math.floor(((lon + 180) / 360) * n);
+const Y = (lat) => { const s = Math.sin((lat * Math.PI) / 180); return Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n); };
+const lon = (x) => (x / n) * 360 - 180;
+const lat = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
+const [x0, x1, y0, y1] = [X(137.348), X(137.403), Y(34.855), Y(34.811)];
+const c = document.createElement('canvas'); c.width = (x1 - x0 + 1) * 256; c.height = (y1 - y0 + 1) * 256;
+const g = c.getContext('2d');
+await Promise.all(Array.from({ length: (x1 - x0 + 1) * (y1 - y0 + 1) }, async (_, k) => {
+  const i = k % (x1 - x0 + 1), j = Math.floor(k / (x1 - x0 + 1));
+  const r = await fetch(`https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x0 + i}/${y0 + j}.jpg`);
+  if (!r.ok) throw new Error(r.status);
+  g.drawImage(await createImageBitmap(await r.blob()), i * 256, j * 256);
+}));
+window.rect = [lon(x0), lat(y1 + 1), lon(x1 + 1), lat(y0)].map((v) => +v.toFixed(7));
+window.jpeg = c.toDataURL('image/jpeg', 0.72);
+document.getElementById('o').textContent = `${c.width}x${c.height} rect: ${JSON.stringify(window.rect)}`;
+if (!navigator.webdriver && !/Headless/.test(navigator.userAgent)) Object.assign(document.createElement('a'), { href: window.jpeg, download: 'ground.jpg' }).click();
+</script>

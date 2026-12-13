@@ -21,7 +21,19 @@ export const plateauBuildingsLayer = {
   defaultVisible: true,
   tileset: null,
 
-  async init({ Cesium, viewer }) {
+  /** Streams in the background: the course, runners and panels do not wait for the buildings. */
+  async init(ctx) {
+    this.pending = this._load(ctx).catch((err) => {
+      console.error('[layer:plateau-bldg]', err);
+      this.error = err;
+      ctx.bus.emit('layer:error', this);
+    });
+  },
+
+  async _load({ Cesium, viewer }) {
+    // Ground first (for at most 12 s): building tiles are 1-2 MB each and starve the small aerial-photo
+    // tiles when both load together, which kept the map blurred several times longer.
+    await Promise.race([viewer.tmlGroundLoaded, new Promise((r) => { setTimeout(r, 12000); })]);
     const tileset = await Cesium.Cesium3DTileset.fromUrl(CONFIG.sources.plateau.lod2, {
       maximumScreenSpaceError: 8,
       dynamicScreenSpaceError: true,
@@ -32,10 +44,12 @@ export const plateauBuildingsLayer = {
     tileset.style = heightStyle(Cesium);
     tileset.shadows = Cesium.ShadowMode.DISABLED;
     viewer.scene.primitives.add(tileset);
+    tileset.show = this.on !== false;
     this.tileset = tileset;
   },
 
   setVisible(on) {
+    this.on = on;
     if (this.tileset) this.tileset.show = on;
   },
 };
