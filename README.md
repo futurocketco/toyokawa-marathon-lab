@@ -38,6 +38,14 @@
 > - 制限時間を超えたランナーは収容扱いとし、ゴールさせません。
 > - 仮定値は `js/sim/runner-model.js` の `SIM_ASSUMPTIONS` にまとめています。
 
+**AIカメラ（仮想・8地点）**
+- 主要交差点8か所に仮想のAIカメラを配置し、地図上にアイコンと累計通過人数（延べ）を表示。ランナーの通過に合わせて増える
+- カメラ（または右パネルのタイル）をクリックすると、累計・直近5分・ピークと、5分ごとのコース別グラフ・表を表示
+- レイヤー一覧でON/OFFできる。「⤓ JSON」で、表示時刻までのデータを実機と同じ形式で保存できる
+- 実機の計測値は `data/camera-counts.<名前>.json` に置き、`?feed=<名前>` で差し替える（例：`?feed=sample`）。形式は [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) を参照
+
+> ⚠ カメラは提案用の仮想配置で、**実機は設置していません**。人数はシミュレーション値で、検知漏れや二重計測は含みません。
+
 ### URL パラメータ
 
 | パラメータ | 例 | 説明 |
@@ -46,6 +54,7 @@
 | `mode` | `?mode=2d` | 2D表示で開始する |
 | `display` | `?display=both` | 表示内容（`course` / `regulation` / `both`） |
 | `t` / `paused` / `speed` | `?t=11:05&paused=1&speed=30` | シミュレーションの開始時刻・一時停止・再生速度 |
+| `cam` / `feed` | `?cam=CAM-06&feed=sample` | 選択するカメラ・カメラの計測データ |
 | `basemap` | `?basemap=pale-dark` | 背景地図（`photo-dark` / `pale-dark` / `photo` / `std`） |
 | `present` | `?present=1` | パネルを隠した状態で開始する |
 

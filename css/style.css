@@ -24,9 +24,6 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 .cesium-credit-expand-link { color: #9fb3c8 !important; }
 
 .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 4, 10, 0.6) 100%); }
-.scanline { position: fixed; inset: 0; pointer-events: none; opacity: 0.05;
-  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.6) 0 1px, transparent 1px 3px); }
-
 .glass {
   background: var(--panel);
   border: 1px solid var(--panel-border);
@@ -245,3 +242,33 @@ body.present .timeline { opacity: 0.92; }
 .ix-row b small { color: var(--muted); font-weight: 400; }
 .ix-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ix-head span:nth-child(2) { text-align: right; }
+
+/* ---------- AI cameras ---------- */
+.cam-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cam-tile { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 6px; text-align: left; cursor: pointer; padding: 6px 8px;
+  background: rgba(255,255,255,0.02); border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-family: var(--sans); min-width: 0; }
+.cam-tile:hover, .cam-tile.on { border-color: rgba(255,209,102,0.7); background: rgba(255,209,102,0.07); }
+.cam-tile small { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.cam-tile span { grid-column: 1; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cam-tile b { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--display); font-size: 18px; color: #f2f8ff; }
+.cam-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 10px; color: var(--muted); }
+.cam-actions button { flex: none; background: rgba(34,229,255,0.08); border: 1px solid rgba(34,229,255,0.35); color: #dff8ff; border-radius: 6px; font-family: var(--mono); font-size: 10px; padding: 4px 8px; cursor: pointer; }
+#selectionBody .kpi-grid.kpi3 { margin-top: 8px; }
+.cam-chart { position: relative; margin: 4px 0; }
+.cam-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cam-chart text { font-family: var(--mono); font-size: 9px; fill: #7f93ab; }
+.cam-chart .grid { stroke: rgba(160,190,220,0.14); stroke-width: 1; }
+.cam-chart .base { stroke: rgba(160,190,220,0.35); stroke-width: 1; }
+.cam-chart .hit { fill: transparent; }
+.cam-chart .hit:hover, .cam-chart .hit.on { fill: rgba(255,255,255,0.06); }
+.cam-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; color: var(--text); margin-top: 6px; }
+.cam-title small { color: var(--muted); font-size: 10px; }
+.cam-legend { display: flex; gap: 12px; font-size: 10.5px; color: var(--muted); }
+.cam-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--c); margin-right: 5px; }
+.cam-tip { position: absolute; top: 0; pointer-events: none; background: rgba(4,10,20,0.95); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 10.5px; line-height: 1.5; white-space: nowrap; z-index: 2; }
+.cam-tip i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--c); margin-right: 5px; }
+.cam-detail summary { cursor: pointer; font-size: 10.5px; color: var(--cyan); }
+.cam-detail table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 10px; }
+.cam-detail th, .cam-detail td { text-align: right; padding: 2px 4px; border-bottom: 1px solid var(--line); font-weight: 400; }
+.cam-detail th { color: var(--muted); }
+.cam-detail th:first-child, .cam-detail td:first-child { text-align: left; }

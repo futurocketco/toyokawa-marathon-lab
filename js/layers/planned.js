@@ -8,7 +8,7 @@ const stub = (id, label, desc, dataContract) => ({
 });
 
 export const plannedLayers = [
-  stub('sensors', 'AIデバイス設置地点', 'エッジAIカメラ（低価格）の設置位置・稼働状態', 'data/sensors.geojson (Point: id, name, type, installedAt, status)'),
+  stub('sensors', 'AIカメラ 実機データ接続', '仮想カメラを実機の計測値に差し替え（データ形式は実装済み）', 'tml.camera-counts/1 (docs/ARCHITECTURE.md)'),
   stub('flow-counts', '歩行者・車両 通過数', 'デバイスごとの通過数を3Dの柱で表示', 'api/counts?from&to&interval (sensorId, ts, pedestrians, vehicles)'),
   stub('heatmap', '人流ヒートマップ', '沿道の滞留・混雑をヒートマップ表示', 'grid/H3 cells with counts per time bin'),
   stub('playback', '時間帯別データ再生', 'タイムラインで大会当日の推移を再生', 'Cesium clock + SampledProperty per sensor'),

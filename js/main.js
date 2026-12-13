@@ -7,11 +7,14 @@ import { courseLayer } from './layers/course.js';
 import { poiLayer } from './layers/poi.js';
 import { regulationLayer } from './layers/regulation.js';
 import { runnersLayer } from './layers/runners.js';
+import { camerasLayer } from './layers/cameras.js';
 import { plannedLayers } from './layers/planned.js';
 import { SimClock } from './sim/clock.js';
 import { toSec, hm } from './sim/runner-model.js';
 import * as ui from './ui/panels.js';
 import * as simui from './ui/sim-ui.js';
+import { SimCameraFeed, loadRecordFeed } from './sim/camera-feed.js';
+import { initCameraPanel, renderCameraSelection, updateCameraSelection } from './ui/camera-ui.js';
 
 const Cesium = window.Cesium;
 const bus = createBus();
@@ -34,6 +37,7 @@ registry.register(regulationLayer);
 registry.register(courseLayer);
 registry.register(runnersLayer); // after courseLayer (uses its geometry)
 registry.register(poiLayer);
+registry.register(camerasLayer);
 plannedLayers.forEach((l) => registry.register(l));
 window.tml.registry = registry;
 
@@ -52,12 +56,17 @@ const toggles = [
   { id: 'runners', label: 'ランナー（3,200人シミュレーション）', on: true },
   { id: 'regulation', label: '交通規制（2025年大会）', on: true },
   { id: 'poi', label: 'スタート / 主要交差点', on: true },
+  { id: 'cameras', label: 'AIカメラ（仮想・8地点）', on: true },
 ];
 const layerUi = ui.renderLayerList(toggles, (id, on) => applyLayer(id, on));
 function applyLayer(id, on) {
   registry.setVisible(id, on);
   layerUi.set(id, on);
   if (id === 'regulation') document.getElementById('regCard').hidden = !on;
+  if (id === 'cameras') {
+    document.getElementById('camCard').hidden = !on || !camerasLayer.feed;
+    if (!on && selection?.kind === 'camera') { selection = null; renderSelection(); }
+  }
 }
 
 // Display mode: course / regulation / both
@@ -117,14 +126,29 @@ viewer.scene.postRender.addEventListener(() => {
 // ---- selection (refreshes live while the clock runs) ----
 let selection = null; // { kind, ... }
 function renderSelection() {
+  camerasLayer.select(selection?.kind === 'camera' ? selection.id : null);
+  if (selection?.kind === 'camera') {
+    ui.showSelection(renderCameraSelection(camerasLayer, selection.id));
+    return updateCameraSelection(camerasLayer, selection.id, clock.time);
+  }
   if (!selection) return ui.showSelection(null);
   if (selection.kind === 'regulation') return ui.showSelection(simui.renderRegulationSelection(regulationLayer, selection.id));
   if (selection.kind === 'poi') return ui.showSelection(simui.renderPoiSelection(selection.x, runnersLayer.sim, clock.time));
   return ui.showSelection(selection.html);
 }
-bus.on('clock:tick', () => { if (selection && selection.kind !== 'static') renderSelection(); });
+bus.on('clock:tick', () => {
+  if (selection?.kind === 'camera') updateCameraSelection(camerasLayer, selection.id, clock.time); // in place: keeps hover / open table
+  else if (selection && selection.kind !== 'static') renderSelection();
+});
+const selectCamera = (id) => {
+  selection = { kind: 'camera', id };
+  renderSelection();
+  document.getElementById('rightPanel').scrollTo({ top: 0, behavior: 'smooth' });
+};
 
 handler.setInputAction((click) => {
+  const cam = camerasLayer.hitTest(click.position); // before scene.pick: runners may cover the chip
+  if (cam) return selectCamera(cam);
   const picked = viewer.scene.pick(click.position);
   if (picked instanceof Cesium.Cesium3DTileFeature) {
     const h = picked.getProperty('bldg:measuredHeight');
@@ -191,6 +215,20 @@ handler.setInputAction((click) => {
       packStats: () => runnersLayer.stats,
     });
   }
+  if (sim && camerasLayer.ready) {
+    // Camera counts come from a feed: simulated passes by default, or a record file (?feed=<name>)
+    let feed = new SimCameraFeed(camerasLayer.cameras, sim, window.tml.intersections);
+    if (params.get('feed')) {
+      try { feed = await loadRecordFeed(params.get('feed'), camerasLayer.cameras, sim.courses.map((c) => c.id)); }
+      catch (err) { console.warn('[camera feed] using simulation:', err.message); }
+    }
+    camerasLayer.setFeed(feed);
+    runnersLayer.labelObstacles = () => camerasLayer.boxes();
+    initCameraPanel(camerasLayer, bus, selectCamera);
+    window.tml.cameras = camerasLayer;
+    applyLayer('cameras', true);
+    if (camerasLayer.byId(params.get('cam'))) selectCamera(params.get('cam'));
+  }
   if (regulationLayer.ready) simui.initRegulationPanel(regulationLayer, clock, bus);
   setDisplay(params.get('display') || 'course');
   if (params.get('reg') === '1') setDisplay('both');
@@ -198,7 +236,12 @@ handler.setInputAction((click) => {
 
   const failed = registry.list().filter((l) => l.error);
   if (failed.length) ui.setStatus('stLoad', `LOAD ERROR: ${failed.map((l) => l.id).join(', ')}`, 'loading');
-  else ui.setStatus('stLoad', '● DATA READY', 'loading ok');
+  else {
+    // the ground looks soft until the detailed map tiles arrive: say so instead of "ready"
+    const showTiles = (n) => (n ? ui.setStatus('stLoad', `地図タイル読込中… 残り ${n}`, 'loading') : ui.setStatus('stLoad', '● DATA READY', 'loading ok'));
+    viewer.scene.globe.tileLoadProgressEvent.addEventListener(showTiles);
+    showTiles(viewer.scene.globe.tilesLoaded ? 0 : '…');
+  }
   if (params.get('mode') === '2d') document.querySelector('#modeSeg [data-mode="2d"]').click();
   if (params.get('present')) document.body.classList.add('present');
   window.tml.ready = true;

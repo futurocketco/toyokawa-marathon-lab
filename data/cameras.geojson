@@ -1,0 +1,186 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "title": "仮想AIカメラ設置地点（提案用）",
+  "note": "提案用に主要交差点へ仮に配置したもの。実機は設置していない。設置の可否・画角・高さは未検討。",
+  "count_schema": "tml.camera-counts/1"
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.370844,
+     34.8401818
+    ]
+   },
+   "properties": {
+    "id": "CAM-01",
+    "name": "穂ノ原3丁目",
+    "intersection_id": "honohara3",
+    "type": "edge-ai-camera",
+    "status": "virtual",
+    "detects": [
+     "person"
+    ],
+    "interval_sec": 60,
+    "coordSource": "osm-junction"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3683173,
+     34.8335504
+    ]
+   },
+   "properties": {
+    "id": "CAM-02",
+    "name": "穂ノ原2丁目",
+    "intersection_id": "honohara2",
+    "type": "edge-ai-camera",
+    "status": "virtual",
+    "detects": [
+     "person"
+    ],
+    "interval_sec": 60,
+    "coordSource": "osm-junction"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.377698,
+     34.8336527
+    ]
+   },
+   "properties": {
+    "id": "CAM-03",
+    "name": "東門橋",
+    "intersection_id": "tomon",
+    "type": "edge-ai-camera",
+    "status": "virtual",
+    "detects": [
+     "person"
+    ],
+    "interval_sec": 60,
+    "coordSource": "osm-junction"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.38697,
+     34.833673
+    ]
+   },
+   "properties": {
+    "id": "CAM-04",
+    "name": "荒古橋南",
+    "intersection_id": "arako-s",
+    "type": "edge-ai-camera",
+    "status": "virtual",
+    "detects": [
+     "person"
+    ],
+    "interval_sec": 60,
+    "coordSource": "osm-signal"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.3749607,
+     34.8290952
+    ]
+   },
+   "properties": {
+    "id": "CAM-05",
+    "name": "寿橋南",
+    "intersection_id": "kotobuki-s",
+    "type": "edge-ai-camera",
+    "status": "virtual",
+    "detects": [
+     "person"
+    ],
+    "interval_sec": 60,
+    "coordSource": "osm-junction"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.377738,
+     34.829128
+    ]
+   },
+   "properties": {
+    "id": "CAM-06",
+    "name": "市役所北",
+    "intersection_id": "shiyakusho-n",
+    "type": "edge-ai-camera",
+    "status": "virtual",
+    "detects": [
+     "person"
+    ],
+    "interval_sec": 60,
+    "coordSource": "osm-junction"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.371055,
+     34.826805
+    ]
+   },
+   "properties": {
+    "id": "CAM-07",
+    "name": "体育館前",
+    "intersection_id": "taiikukan",
+    "type": "edge-ai-camera",
+    "status": "virtual",
+    "detects": [
+     "person"
+    ],
+    "interval_sec": 60,
+    "coordSource": "osm-signal"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.375879,
+     34.825618
+    ]
+   },
+   "properties": {
+    "id": "CAM-08",
+    "name": "豊川市役所前",
+    "intersection_id": "shiyakusho-mae",
+    "type": "edge-ai-camera",
+    "status": "virtual",
+    "detects": [
+     "person"
+    ],
+    "interval_sec": 60,
+    "coordSource": "osm-signal"
+   }
+  }
+ ]
+}

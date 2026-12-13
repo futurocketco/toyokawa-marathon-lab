@@ -17,7 +17,6 @@
 <body>
   <div id="cesiumContainer"></div>
   <div class="vignette"></div>
-  <div class="scanline"></div>
 
   <!-- Top bar -->
   <header class="topbar glass">
@@ -80,6 +79,10 @@
       <h3><span class="h-idx">SEL</span>SELECTION</h3>
       <div id="selectionBody"></div>
     </section>
+    <section id="camCard" hidden>
+      <h3><span class="h-idx">CAM</span>AI CAMERA<small id="camSource"></small></h3>
+      <div id="camBody" class="brief"></div>
+    </section>
     <section id="simCard">
       <h3><span class="h-idx">SIM</span>RUNNER SIMULATION<small>3,200人・仮定に基づく</small></h3>
       <div id="simBody" class="brief"></div>
@@ -109,6 +112,7 @@
         <li><b>交通規制</b> 豊川市「交通規制のお知らせ」・<a href="https://www.city.toyokawa.lg.jp/material/files/group/48/toyokawacitymkisei.pdf" target="_blank" rel="noopener">公式交通規制図（PDF）</a></li>
         <li><b>道路形状</b> © OpenStreetMap contributors (ODbL)</li>
         <li><b>ランナー</b> シミュレーション（仮定値・実測ではありません）</li>
+        <li><b>AIカメラ</b> 提案用の仮想配置（実機は未設置）</li>
       </ul>
     </section>
   </aside>

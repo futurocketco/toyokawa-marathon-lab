@@ -265,7 +265,7 @@ export const runnersLayer = {
   _declutter() {
     const C = this.Cesium;
     const scene = this.viewer.scene;
-    const placed = [];
+    const placed = this.labelObstacles?.() || []; // boxes of other on-map labels (camera chips)
     const items = [];
     for (const e of this.ends) for (const end of [e.lead, e.tail]) {
       if (!end.l.show) continue;
