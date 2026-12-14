@@ -72,7 +72,7 @@
 ![simulation-normal](docs/img/simulation-normal.png)
 ![simulation](docs/img/simulation.png)
 
-- シナリオ：通常時／2025年大会の交通規制／姫街道の規制のみ／カスタム（地図で道路を選び、全面通行止め・片側車線規制・片方向のみ通行止めと時刻を設定。複数区間可）
+- シナリオ：通常時／2025年大会の交通規制／姫街道の規制のみ／カスタム（地図で道路を選び、全面通行止め・片側車線規制・片方向のみ通行止めと時刻を設定。複数区間可）。大会と姫街道のシナリオでは、姫街道 市役所前を「片側1車線規制（2025年）」と「全面通行止め（仮想）」で切り替え、2つの結果を表で比較
 - 規制区間を通る交通を、道路網のグラフ上で複数の迂回路に割り当て、道路ごとの増減を計算。迂回路がない交通と、想定容量を超える道路も表示
 - BASELINE（通常時）／SCENARIO（規制後）／DIFFERENCE（変化）の切り替え。交通量と混雑リスクは別の指標として表示
 - 増加が大きい道路・交差点の順位（クリックで移動）、主な迂回経路、道路ごとの規制前後の推移
@@ -106,6 +106,7 @@
 | `view` | `?view=himekaido` | 初期カメラ（`overview` / `start` / `himekaido` / `honohara` / `top`） |
 | `tab` | `?tab=simulation` | 最初に開くタブ（`marathon` / `traffic` / `simulation`） |
 | `metric` / `pane` | `?tab=traffic&metric=load` | TRAFFIC の色分け（`volume` / `load` / `speed` / `gap`）と表示（`monitoring` / `analysis`） |
+| `hime` | `?tab=simulation&hime=full` | 姫街道 市役所前を全面通行止め（仮想）にして開く |
 | `scenario` / `compare` / `indicator` | `?tab=simulation&scenario=event2025&compare=diff` | シナリオ（`none` / `event2025` / `himekaido` / `custom`）、比較（`base` / `scenario` / `diff`）、指標（`change` / `risk`） |
 | `day` / `spot` | `?tab=traffic&day=holiday&spot=TRF-03` | 平日・休日（`weekday` / `holiday`）、選択する計測地点 |
 | `counts` | `?tab=simulation&counts=sample` | 車両の計測データ `data/traffic-counts.<名前>.json` を読み込む |

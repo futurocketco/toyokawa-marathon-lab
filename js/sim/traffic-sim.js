@@ -1,20 +1,24 @@
 // State of the SIMULATION tab: the chosen scenario, the rows of the custom editor and the detour model behind them.
 import { DetourModel } from './detour.js';
-import { officialRules, himekaidoRules, customRow, customRule, rowsFrom, SCENARIOS } from './scenario.js';
+import { officialRules, eventRules, himekaidoRules, HIME_CHOICE, customRow, customRule, rowsFrom, SCENARIOS } from './scenario.js';
 
 export class Simulation {
   constructor(net, regulation, bus) {
     Object.assign(this, { net, regulation, bus, scenario: 'event2025', himeFull: false, rows: [] });
     this.model = new DetourModel(net, () => this.rules());
+    this.patterns = [false, true].map((full) => new DetourModel(net, () => this.rulesFor(full))); // Himekaido one lane / fully closed, for the comparison
     const drop = () => { if (this.releaseMode !== regulation.releaseMode) this.changed(); };
     this.releaseMode = regulation.releaseMode; bus.on('regulation:changed', drop);
   }
   rules() {
-    if (this._rules) return this._rules;
-    const { net, regulation, scenario } = this;
-    return (this._rules = scenario === 'event2025' ? officialRules(net, regulation) : scenario === 'himekaido' ? himekaidoRules(net, regulation, this.himeFull) : scenario === 'custom' ? this.rows.map((r) => customRule(net, r)) : []);
+    return (this._rules ??= this.scenario === 'custom' ? this.rows.map((r) => customRule(this.net, r)) : this.rulesFor(this.himeFull));
   }
-  changed() { this.releaseMode = this.regulation.releaseMode; this._rules = null; this.bus.emit('sim:changed', this); }
+  rulesFor(full) {
+    const { net, regulation, scenario } = this; const make = { event2025: eventRules, himekaido: himekaidoRules }[scenario];
+    return make ? ((this._pattern ??= [])[+full] ??= make(net, regulation, full)) : [];
+  }
+  get hasChoice() { return HIME_CHOICE.includes(this.scenario); }
+  changed() { this.releaseMode = this.regulation.releaseMode; this._rules = this._pattern = null; this.bus.emit('sim:changed', this); }
   at(t, day) { return this.model.at(t, day); }
 
   setScenario(id) { if (SCENARIOS[id]) { this.scenario = id; this.changed(); } }

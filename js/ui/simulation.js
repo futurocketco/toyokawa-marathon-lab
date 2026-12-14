@@ -25,6 +25,7 @@ export function initSimulation(app) {
   $('#pane-simulation').innerHTML = `
     <section><h3><span class="h-idx">CMP</span>IMPACT<small id="smWhen"></small></h3><div class="tagrow">${tag('sim', '仮定に基づく迂回・負荷の推計（公式の渋滞予測ではありません）')}</div>
       <div id="smState" class="sm-state"></div><div class="kpis" id="smKpi"></div><div id="smWarn"></div></section>
+    <section id="smPatterns"></section>
     <section><h3><span class="h-idx">TOP</span>BIGGEST INCREASE<small>クリックで移動</small></h3><div class="mini" id="smRankSeg"><button data-k="road">道路</button><button data-k="junction">交差点</button><button data-k="down">減る道路</button></div><table class="tbl" id="smRank"></table></section>
     <section><h3><span class="h-idx">RTE</span>DETOURS<small>主な迂回と代替経路</small></h3><table class="tbl" id="smMoves"></table></section>
     <section><h3><span class="h-idx">CHK</span>VALIDATION<small>AIカメラとの比較</small></h3><div id="smCheck"></div></section>`;
@@ -33,6 +34,8 @@ export function initSimulation(app) {
   $('#smMoves').addEventListener('click', (e) => { const r = hit(e, '[data-i]'); if (r) app.select({ kind: 'move', move: moves[r.dataset.i] }, true); });
 
   $('#smCheck').addEventListener('click', (e) => { if (hit(e, '#smSample')) return void app.useCounts('sample'); const r = hit(e, 'tr.go'); if (r) app.select({ kind: 'spot', id: r.dataset.id }, true); });
+
+  $('#smPatterns').addEventListener('click', (e) => { const b = hit(e, '[data-full]'); if (b) return void sim.setFull(b.dataset.full === '1'); const r = hit(e, '[data-id]'); if (r) app.select({ kind: 'road', id: Number(r.dataset.id) }, true); });
 
   // ---------- scenario options: release time, himekaido, custom editor ----------
   $('#smOptions').addEventListener('click', (e) => {
@@ -46,7 +49,7 @@ export function renderOptions(app) {
   const { sim, net } = app; const id = sim.scenario; document.querySelectorAll('#smScenarios button').forEach((b) => b.classList.toggle('on', b.dataset.s === id));
   const est = app.regulation.releaseMode === 'estimated'; const rules = sim.rules(); const seg = (act, list, on) => `<div class="mini">${list.map(([m, l]) => `<button data-act="${act}" data-m="${m}" class="${m === on ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   let h = `<p class="note">${SCENARIOS[id].desc}</p>`;
-  if (id === 'himekaido') h += seg('full', [['0', '片側規制（大会と同じ）'], ['1', '全面通行止め（仮想）']], sim.himeFull ? '1' : '0');
+  if (sim.hasChoice) h += `<div class="ttl"><span>姫街道 市役所前の規制</span></div>${seg('full', [['0', '片側1車線（2025年）'], ['1', '全面通行止め（仮想）']], sim.himeFull ? '1' : '0')}${sim.himeFull ? '<p class="note warn-note">体育館前〜市役所前〜中央通5丁目を、両方向とも通行止めにした仮想の試算です。公式の規制ではありません。時刻は片側規制と同じと仮定し、交差点での南北の横断はできるものとして計算しています。</p>' : ''}`;
   if (id === 'event2025' || id === 'himekaido') {
     const ends = rules.map((r) => r.end); const span = (a, b) => (hm(a) === hm(b) ? hm(a) : `${hm(a)}〜${hm(b)}`);
     h += `<div class="ttl"><span>解除時刻の扱い</span></div>${seg('release', [['official', '公式の予定時刻'], ['estimated', '最終ランナーから推定']], est ? 'estimated' : 'official')}
@@ -72,6 +75,7 @@ export function updateSimulation(app, t) {
   const warn = []; if (r.stuck > 1) warn.push(`<b>迂回路が見つからない交通 約${fmtN(r.stuck)}台/h</b><br>規制区域の中の出入り（住民・事業所など）で、つながる別の道がありません。許可車両の通行など別の対応が必要です。多くは交通量の公表がない道路の仮定値によるものです。`);
   if (newOver.length) warn.push(`<b>想定容量を超える道路</b><br>${[...new Map(newOver.sort((a, b) => a.r1 - b.r1).map((x) => [net.roadName(x.e), x.r1])).entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n, v]) => `${esc(n)} ${Math.round(v * 100)}%`).join('、')}<br>これ以上の迂回は受けきれない可能性があります。`);
   $('#smWarn').innerHTML = warn.map((w) => `<div class="warn-note">${w}</div>`).join('');
+  renderPatterns(app, t);
 
   document.querySelectorAll('#smRankSeg button').forEach((b) => b.classList.toggle('on', b.dataset.k === rank));
   const rows = rank === 'junction' ? net.junctions.map((j) => ({ kind: 'junction', id: j.id, name: j.name, sub: '流入計', pos: j.pos, ...junctionState(r, j) })) : st.filter((x) => !x.closed && !x.partly && !x.lane).map((x) => ({ kind: 'road', id: x.e.id, name: net.roadName(x.e), sub: net.ends(x.e), pos: x.e.mid, ...x }));
@@ -81,6 +85,20 @@ export function updateSimulation(app, t) {
   moves = [...r.moves].sort((a, b) => b.n - a.n).slice(0, 8);
   $('#smMoves').innerHTML = moves.length ? `<tr><th>通常の経路</th><th>台/h</th><th>代替経路・変化（平均）</th></tr>${moves.map((m, i) => { const n = m.routes.reduce((q, x) => q + x.n, 0); const a = (k) => m.routes.reduce((q, x) => q + x.n * (x[k] - m[k]), 0) / (n || 1); return `<tr class="go" data-i="${i}"><td>${esc(net.nodeName(m.from))} → ${esc(net.nodeName(m.to))}</td><td>${fmtN(m.n)}</td><td>${m.stuck ? '<span class="st-on">経路なし</span>' : `${m.routes.length}経路<br>${deltaText(a('km'), a('sec'))}`}</td></tr>`; }).join('')}` : '<tr><td>この時刻に迂回は発生していません</td></tr>';
   renderCheck(app, t, r);
+}
+
+/** Himekaido in front of the city hall: one lane and fully closed, side by side. */
+function renderPatterns(app, t) {
+  const { net, sim, state } = app; const box = $('#smPatterns'); box.hidden = !sim.hasChoice; if (box.hidden) return;
+  const r = sim.patterns.map((m) => m.at(t, state.day)); const key = `${r[0].slot}|${state.day}|${net.version}|${sim.patterns.map((m) => m.sig).join()}|${sim.himeFull}`; if (key === box.dataset.key) return; box.dataset.key = key;
+  const km = (x) => net.edges.reduce((s, e) => { const q = edgeState(x, e); return s + (!q.closed && isOver(q.r1) ? e.len : 0); }, 0) / 1000;
+  const on = (i) => (Number(sim.himeFull) === i ? 'on' : ''); const line = (label, v) => `<tr><td>${label}</td><td class="${on(0)}">${v[0]}</td><td class="${on(1)}">${v[1]}</td></tr>`;
+  const roads = net.edges.map((e) => { const [a, b] = r.map((x) => edgeState(x, e)); return { e, a, b, d: b.after - a.after }; }).filter((x) => !x.a.closed && !x.b.closed && x.d >= 20).sort((x, y) => y.d - x.d); const top = [];
+  for (const x of roads) { if (top.length < 6 && !top.some((q) => net.roadName(q.e) === net.roadName(x.e) || metres(q.e.mid, x.e.mid) < 150)) top.push(x); }
+  box.innerHTML = `<h3><span class="h-idx">2PT</span>姫街道 市役所前の比較<small>${hm(r[0].slot)}〜${hm(r[0].slot + DETOUR.step)}の試算</small></h3>
+    <table class="tbl pat"><tr><th></th>${['片側1車線<br>（2025年）', '全面通行止め<br>（仮想）'].map((l, i) => `<th><button data-full="${i}" class="${on(i)}" title="この条件を地図に表示">${l}</button></th>`).join('')}</tr>
+    ${line('市役所前を通る車 <small>台/h</small>', r.map((x) => { const q = edgeState(x, net.edges[app.spotById('TRF-01').edge]); return q.closed ? '通行止め' : fmtN(q.after); }))}${line('迂回する交通 <small>台/h</small>', r.map((x) => fmtN(x.moved)))}${line('迂回路なし <small>台/h</small>', r.map((x) => fmtN(x.stuck)))}${line('容量超の道路 <small>km</small>', r.map((x) => km(x).toFixed(1)))}</table>
+    ${top.length ? `<div class="ttl"><span>全面通行止めで、さらに増える道路</span></div><table class="tbl pat"><tr><th>道路（台/h）</th><th>片側</th><th>全面</th><th>負荷</th></tr>${top.map((x) => `<tr class="go" data-id="${x.e.id}"><td>${esc(net.roadName(x.e))}<br><small>${esc(net.ends(x.e))}</small></td><td class="${on(0)}">${fmtN(x.a.after)}</td><td class="${on(1)}">${fmtN(x.b.after)}</td><td>${loadMark(x.b.r1)}</td></tr>`).join('')}</table>` : '<p class="note">この時刻は、2つの条件の差がほとんどありません。</p>'}`;
 }
 
 /** Normal measured / simulated / measured on the event day, side by side. */

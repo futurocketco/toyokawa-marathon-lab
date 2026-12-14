@@ -25,8 +25,13 @@ export function officialRules(net, regulation) {
 export function himekaidoRules(net, regulation, full) {
   const r = officialRules(net, regulation).find((x) => x.id === 'r-himekaido');
   if (!full) return [r];
-  return [{ ...r, id: 'hime-full', label: '姫街道 体育館前〜中央通5丁目（全面通行止め・仮想）', closed: new Set(r.edges.flatMap((id) => net.edges[id].arcs.map((a) => a.key))), lane: new Set(), official: false }];
+  return [{ ...r, id: 'hime-full', label: '姫街道 市役所前（全面通行止め・仮想）', closed: new Set(r.edges.flatMap((id) => net.edges[id].arcs.map((a) => a.key))), lane: new Set(), official: false }];
 }
+
+/** The 2025 event; `full` closes Himekaido in front of the city hall in both directions instead of one lane (hypothetical). */
+export const eventRules = (net, regulation, full) => (full ? [...officialRules(net, regulation).filter((r) => r.id !== 'r-himekaido'), ...himekaidoRules(net, regulation, true)] : officialRules(net, regulation));
+/** Scenarios in which Himekaido can be one lane (as in 2025) or fully closed. */
+export const HIME_CHOICE = ['event2025', 'himekaido'];
 
 export const TYPES = { closed: '全面通行止め', lane: '片側1車線規制', dir0: '', dir1: '', asis: '公式図どおり' };
 let seq = 0;

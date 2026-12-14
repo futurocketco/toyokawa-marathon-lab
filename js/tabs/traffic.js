@@ -78,6 +78,7 @@ export const trafficTab = {
       if (state.tab !== 'simulation') return;
       app.setTimeline(); app.clock.set(app.clock.time); if (app.selection?.kind === 'move') app.select(null); else app.renderSelection(); this.warm(); app.refresh(true);
     });
+    if (params.get('hime') === 'full') app.sim.setFull(true);
     if (params.get('scenario') in SCENARIOS) app.sim.setScenario(params.get('scenario'));
     if (params.get('counts')) app.useCounts(params.get('counts'));
   },
@@ -119,7 +120,7 @@ export const trafficTab = {
     }
     const list = [...marks.values()].sort((a, b) => a[0] - b[0]); let last = -1e9; // labels need room
     for (const m of list) { if (m[0] - last < (to - from) * 0.075) m[1] = ''; else last = m[0]; }
-    return { min: from, max: to, from, to, every: to - from > 5 * H ? 3 : 0.5, title: `SCENARIO · ${SCENARIOS[sim.scenario].label}`, marks: list, speeds: [1, 10, 60, 120, 300], day: true };
+    return { min: from, max: to, from, to, every: to - from > 5 * H ? 3 : 0.5, title: `SCENARIO · ${SCENARIOS[sim.scenario].label}${sim.hasChoice && sim.himeFull ? '（市役所前 全面・仮想）' : ''}`, marks: list, speeds: [1, 10, 60, 120, 300], day: true };
   },
 
   // ---------- everything that follows the clock ----------
@@ -189,7 +190,7 @@ export const trafficTab = {
   caption() {
     const { state, clock, sim } = this.app; const when = `${CONFIG.day[state.day].label} ${hm(clock.time)}`;
     return state.tab === 'traffic' ? [`通常時の交通量　${when}`, '令和3年度 道路交通センサス（平日調査）と仮定値による表示。車両の動きはシミュレーションです']
-      : [`${SCENARIOS[sim.scenario].label}［${{ base: '通常時', scenario: '規制後', diff: '変化' }[state.simView]}］${when}`, '仮定に基づく迂回・交通負荷の推計です（公式の渋滞予測ではありません）'];
+      : [`${SCENARIOS[sim.scenario].label}${sim.hasChoice && sim.himeFull ? '＋姫街道 市役所前 全面通行止め（仮想）' : ''}［${{ base: '通常時', scenario: '規制後', diff: '変化' }[state.simView]}］${when}`, '仮定に基づく迂回・交通負荷の推計です（公式の渋滞予測ではありません）'];
   },
   status: () => (vehiclesLayer.on && vehiclesLayer.agents ? `車両 ${fmtN(vehiclesLayer.cars + vehiclesLayer.detours)}台を描画${vehiclesLayer.detours ? `（うち迂回 ${vehiclesLayer.detours}台）` : ''}（シミュレーション）` : ''),
 };
