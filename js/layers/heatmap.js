@@ -12,7 +12,7 @@ for (let i = 0; i < 256; i++) {
 }
 
 export const heatmapLayer = {
-  id: 'heatmap',
+  id: 'trafficHeat', // 'heatmap' is a planned layer of the MARATHON tab
   async init(ctx) {
     const { net } = await ctx.traffic; const { Cesium: C, viewer, state } = ctx;
     Object.assign(this, { C, net, state, sim: ctx.sim });
@@ -53,7 +53,7 @@ export const heatmapLayer = {
     const key = `${Math.floor(t / 300)}|${state.day}|${state.tab}|${state.simView}|${state.assumed}|${net.version}|${r ? this.sim().model.sig : ''}`; if (key === this.key) return; this.key = key;
     const f = this._grid(r ? (a) => (state.simView === 'base' ? r.base : r.flow)[a.key] : (a) => (net.shown(a.e, state) ? net.flow(a.e, a.dir, t, state.day) : 0));
     this.flip ^= 1; const c = this.canvas[this.flip]; const g = c.getContext('2d'); const im = g.createImageData(W, H);
-    for (let q = 0; q < f.length; q++) { const v = Math.min(255, Math.round(Math.sqrt(f[q] / this.full) * 255)) * 4; for (let j = 0; j < 4; j++) im.data[q * 4 + j] = ramp[v + j]; }
+    for (let q = 0; q < f.length; q++) { const v = Math.min(255, Math.round((f[q] / this.full) ** 0.8 * 255)) * 4; for (let j = 0; j < 4; j++) im.data[q * 4 + j] = ramp[v + j]; }
     g.putImageData(im, 0, 0); this.material.uniforms.image = c;
   },
   setVisible(on) { this.on = on; this.key = ''; if (this.prim) this.prim.show = on; },

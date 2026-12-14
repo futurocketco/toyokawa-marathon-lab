@@ -52,7 +52,7 @@ export const trafficTab = {
     app.setDay = (d) => { state.day = d; if (state.tab !== 'marathon') this.days[state.tab] = d; app.tl.setDay(d); if (state.tab === 'traffic') app.tl.profile(app.cityBins(d)); this.warm(); app.refresh(true); };
     app.set = (key, v) => { state[key] = v; this.sync(); if (key === 'metric') this.gapView(); app.refresh(true); };
     app.setPane = (p) => {
-      const wide = (p === 'analysis') !== (state.pane === 'analysis'); state.pane = p; this.sync(); $('#rightPanel').scrollTop = 0;
+      const wide = (p === 'analysis') !== (state.pane === 'analysis'); state.pane = p; this.sync(); if (p === 'analysis' && app.ready) app.select(null); $('#rightPanel').scrollTop = 0;
       if (wide && state.tab === 'traffic' && app.viewer.camera.positionCartographic.height > 2500) app.flyView(CONFIG.tabs.traffic.views[0], 1.2);
       app.refresh(true);
     };
@@ -180,9 +180,9 @@ export const trafficTab = {
         if (state.simView === 'diff') row('通常より減る道路', DOWN.map((c, i) => [c, `−${DIFF_STEPS[i]}台/h〜`])); else row(state.simView === 'base' ? '通常時の交通量' : 'その他の道路（交通量）', SEQ.map((c, i) => [c, ['300台/h未満', '300〜', '800〜', '1,600〜'][i]]), '線が太いほど交通量が多い');
       }
     }
-    if (on.closures && state.simView !== 'base') row('規制', [['#ff2d55', '通行止め', 'cl'], ['#ff9a1a', '片側車線規制', 'cl']], '細い破線は開始前の予定区間');
+    if (on.closures && state.simView !== 'base') row('規制', [['#ff2d55', '通行止め', 'cl'], ['#ff9a1a', '片側車線規制', 'cl']], '⊗ 両方向とも通行止め ／ ⊖ 片方向だけ通行止め（反対方向は通れます）。細い破線は開始前の予定区間');
     if (on.vehicles) row('車両（向き・シミュレーション）', [[FLOW_COLORS.NE, '北・東行き', 'dot'], [FLOW_COLORS.SW, '南・西行き', 'dot'], ...(sim && state.simView !== 'base' ? [[FLOW_COLORS.detour, '迂回中の車', 'dot']] : [])], '台数は交通量に比例（約7割を描画）。実在の車両ではありません');
-    if (on.heatmap) out.push(`<div class="lg"><b>交通量ヒートマップ</b><div class="lg-ramp" style="background:linear-gradient(90deg,${HEAT_STOPS.map(([p, r, g, b, a]) => `rgba(${r},${g},${b},${a}) ${p * 100}%`).join(',')})"></div><div class="lg-ends"><span>少</span><span>多</span></div><small>道路の交通量を周囲約130mに広げた推定。仮定値を含みます</small></div>`);
+    if (on.trafficHeat) out.push(`<div class="lg"><b>交通量ヒートマップ</b><div class="lg-ramp" style="background:linear-gradient(90deg,${HEAT_STOPS.map(([p, r, g, b, a]) => `rgba(${r},${g},${b},${a}) ${p * 100}%`).join(',')})"></div><div class="lg-ends"><span>少</span><span>多</span></div><small>道路の交通量を周囲約130mに広げた推定。仮定値を含みます</small></div>`);
     if (on.columns) out.push('<div class="lg"><b>3D柱 = 計測地点の交通量（台/h・両方向）</b></div>');
     return out.join('');
   },

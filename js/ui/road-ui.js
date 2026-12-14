@@ -10,7 +10,7 @@ import { DETOUR } from '../data/assumptions.js';
 const $ = (s) => document.querySelector(s);
 export const COLOR = { a: '#3987e5', b: '#d95926', weekday: '#3987e5', holiday: '#d95926', normal: '#9fb0c4', event: '#ff9330', camera: '#199e70' };
 const loadIx = (r) => (r >= CONFIG.load.over ? 2 : r >= CONFIG.load.warn ? 1 : 0);
-export const loadMark = (r) => `<i class="ld" style="--c:${CONFIG.load.colors[loadIx(r)]}" title="${CONFIG.load.labels[loadIx(r)]}"></i>${Math.round(r * 100)}%`;
+export const loadMark = (r) => `<i class="load-dot" style="--c:${CONFIG.load.colors[loadIx(r)]}" title="${CONFIG.load.labels[loadIx(r)]}"></i>${Math.round(r * 100)}%`;
 export const signed = (v, u = '') => `${v > 0.5 ? '+' : v < -0.5 ? '−' : '±'}${fmtN(Math.abs(v))}${u}`;
 export const signedPct = (x) => (x.base < 1 ? '—' : `${signed(x.pct * 100)}%`);
 const date = (d) => (d ? `${d.slice(0, 4)}年${+d.slice(4, 6)}月${+d.slice(6) ? `${+d.slice(6)}日` : ''}` : '—');

@@ -12,6 +12,7 @@ export class LayerRegistry {
   }
 
   register(layer) {
+    if (this.layers.has(layer.id)) throw new Error(`duplicate layer id: ${layer.id}`);
     this.layers.set(layer.id, layer);
     this.visible.set(layer.id, layer.defaultVisible !== false);
     return layer;

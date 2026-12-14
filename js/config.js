@@ -47,6 +47,7 @@ export const CONFIG = {
     honohara: { label: '穂ノ原エリア', target: [137.3715, 34.8370], heading: 10, pitch: -38, range: 1700 },
     top: { label: '真上から', target: [137.3756, 34.8325], heading: 0, pitch: -90, range: 3800 },
     traffic: { label: '姫街道・コース周辺', target: [137.3752, 34.8278], heading: 0, pitch: -50, range: 4900 },
+    detour: { label: '広域（迂回路）', target: [137.3735, 34.8300], heading: 0, pitch: -62, range: 7600 },
     wide: { label: '広域', target: [137.3755, 34.8290], heading: 0, pitch: -58, range: 7200 },
     himelow: { label: '姫街道（低い視点）', target: [137.3700, 34.8275], heading: 62, pitch: -24, range: 1500 },
     sim: { label: '規制と迂回路', target: [137.3775, 34.8300], heading: 0, pitch: -50, range: 5000 },
@@ -57,7 +58,7 @@ export const CONFIG = {
   // Three independent screens on one 3D city. layers: [id, label, note, shown at first]
   tabs: {
     marathon: {
-      views: ['overview', 'start', 'himekaido', 'honohara', 'top'], basemap: 'photo', palette: 'dark', title: 'SIMULATION TIME · 2025.11.16',
+      views: ['overview', 'start', 'himekaido', 'honohara', 'top', 'detour'], basemap: 'photo', palette: 'dark', title: 'SIMULATION TIME · 2025.11.16',
       layers: [
         ['plateau-bldg', 'PLATEAU 建築物モデル（LOD2）', '', true], ['courses', 'マラソンコース', '', true], ['runners', 'ランナー（3,200人シミュレーション）', '', true],
         ['regulation', '交通規制（2025年大会）', '', false], ['poi', 'スタート / 主要交差点', '', true], ['cameras', 'AIカメラ（仮想・8地点）', '', true],
@@ -67,14 +68,14 @@ export const CONFIG = {
       views: ['traffic', 'wide', 'himelow'], basemap: 'photo', palette: 'light', title: 'TIME · 通常時の交通量',
       layers: [
         ['plateau-bldg', 'PLATEAU 3D建物', '2022年度', true], ['roads', '道路の交通量・負荷', '線の色と太さ', true], ['vehicles', '車両の動き', 'シミュレーション', true],
-        ['spots', 'AIカメラの計測値', '仮想', true], ['columns', '3D柱グラフ', '地点別', false], ['heatmap', '交通量ヒートマップ', '推定', false], ['courses', 'マラソンコース', '参考', false],
+        ['spots', 'AIカメラの計測値', '仮想', true], ['columns', '3D柱グラフ', '地点別', false], ['trafficHeat', '交通量ヒートマップ', '推定', false], ['courses', 'マラソンコース', '参考', false],
       ],
     },
     simulation: {
       views: ['sim', 'wide', 'himelow', 'north', 'south'], basemap: 'photo-dark', palette: 'dark', title: 'SCENARIO TIME',
       layers: [
         ['plateau-bldg', 'PLATEAU 3D建物', '2022年度', true], ['roads', '道路の交通量・負荷', '線の色と太さ', true], ['vehicles', '車両の動き', '迂回車はピンク', true], ['closures', '規制区間・増加量', '', true],
-        ['spots', 'AIカメラの計測候補', '仮想', false], ['columns', '3D柱グラフ', '地点別', false], ['heatmap', '交通量ヒートマップ', '推定', false], ['courses', 'マラソンコース', '2025年', false], ['runners', 'ランナー', '9〜13時', false],
+        ['spots', 'AIカメラの計測候補', '仮想', false], ['columns', '3D柱グラフ', '地点別', false], ['trafficHeat', '交通量ヒートマップ', '推定', false], ['courses', 'マラソンコース', '2025年', false], ['runners', 'ランナー', '9〜13時', false],
       ],
     },
   },

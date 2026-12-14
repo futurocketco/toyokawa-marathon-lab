@@ -277,15 +277,15 @@ body.present .timeline { opacity: 0.92; }
 
 /* ================= TRAFFIC / SIMULATION tabs =================
    Panel, chart and table styles come from Higashikurume Urban Lab. */
-button { font-family: inherit; }
+:where(body:not([data-tab="marathon"])) button { font-family: inherit; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
-a { color: #8fd8ff; }
+:where(body:not([data-tab="marathon"])) a { color: #8fd8ff; }
 .seg.modes button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 20px; line-height: 1.15; }
 .seg.modes small { font-family: var(--sans); font-size: 10px; font-weight: 500; letter-spacing: 0.02em; }
 .seg.day button { font-family: var(--sans); font-size: 12px; letter-spacing: 0; padding: 7px 10px; }
-.x { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.x { margin: -4px 0 -4px auto; background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
 .toggle small { color: var(--muted); font-size: 10px; margin-left: 5px; }
-.field select { max-width: 160px; }
+body:not([data-tab="marathon"]) .field select { max-width: 160px; }
 [hidden] { display: none !important; }
 
 #legend { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 7px; font-size: 10.5px; color: #a9bbcf; }
@@ -324,12 +324,12 @@ a { color: #8fd8ff; }
 .tip { position: absolute; top: 0; pointer-events: none; background: rgba(4,10,20,0.96); border: 1px solid rgba(120,200,255,0.25); border-radius: 6px; padding: 5px 8px; font-size: 10.5px; line-height: 1.55; white-space: nowrap; z-index: 2; } .tip .ck { margin-right: 5px; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px; } .tbl th { color: var(--muted); font-weight: 500; font-size: 10px; text-align: right; padding: 3px 4px; white-space: nowrap; } .tbl td { text-align: right; font-family: var(--mono); padding: 4px; border-top: 1px dashed rgba(120,200,255,0.1); white-space: nowrap; }
 .tbl th:first-child, .tbl td:first-child { text-align: left; font-family: var(--sans); white-space: normal; } .tbl tr.go { cursor: pointer; } .tbl tr.go:hover { background: rgba(34,229,255,0.07); }
-.tbl .up { color: #ffb3a0; } .ld { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 5px; }
+.tbl .up { color: #ffb3a0; } .load-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 5px; }
 .meta2 { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 11px; margin: 7px 0; } .meta2 dt { color: var(--muted); } .meta2 dd { margin: 0; }
 .mini { display: flex; gap: 4px; margin: 8px 0 2px; } .mini button { flex: 1; background: rgba(255,255,255,0.03); border: 1px solid var(--line); color: var(--muted); border-radius: 6px; font-size: 11px; padding: 5px 4px; cursor: pointer; } .mini button.on { color: #fff; border-color: rgba(34,229,255,0.6); background: rgba(34,229,255,0.14); }
 .tagrow { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
 
-.warn-note { color: #ffd9a8; border-left: 2px solid var(--orange); padding-left: 8px; margin: 8px 0; font-size: 11px; line-height: 1.6; }
+:where(body:not([data-tab="marathon"])) .warn-note { color: #ffd9a8; border-left: 2px solid var(--orange); padding-left: 8px; margin: 8px 0; font-size: 11px; line-height: 1.6; }
 
 /* analysis mode: wide panel with a two-column chart grid */
 .an { display: grid; grid-template-columns: 1fr 1fr; } .an > section { border-right: 1px solid var(--line); min-width: 0; } .an > section.wide { grid-column: 1 / -1; }
@@ -343,14 +343,14 @@ a { color: #8fd8ff; }
 .k-public { color: #9ff0c7; border-color: rgba(92,242,166,0.5); } .k-pubest { color: #c9e7a5; border-color: rgba(160,210,110,0.5); border-style: dashed; } .k-sensor { color: #8ce9ff; border-color: rgba(34,229,255,0.55); } .k-sample { color: #ffd166; border-color: rgba(255,209,102,0.55); } .k-est { color: #d9b8ff; border-color: rgba(197,107,255,0.6); } .k-sim { color: #ffb9a8; border-color: rgba(255,110,80,0.6); }
 .lg small { color: var(--muted); font-size: 10px; } .lg-row { gap: 3px 10px; }
 .lg-row i.dot { width: 8px; height: 8px; border-radius: 50%; vertical-align: 0; box-shadow: none; animation: none; } .lg-row i.cl { height: 0; background: none; border-top: 4px dashed var(--c); border-radius: 0; } .lg-row i.faint { opacity: 0.55; }
-.tagrow { align-items: center; } .tagrow .note { margin: 0; } .kind { white-space: normal; } details > summary { cursor: pointer; font-size: 11px; color: #8fd8ff; margin-top: 8px; }
+.tagrow { align-items: center; } .tagrow .note { margin: 0; } .kind { white-space: normal; } :where(body:not([data-tab="marathon"])) details > summary { cursor: pointer; font-size: 11px; color: #8fd8ff; margin-top: 8px; }
 .tbl td small { color: var(--muted); font-size: 9.5px; } .tbl td { line-height: 1.4; } .tbl .up { color: #ffb37a; } .tbl .dn { color: #9fd0ff; } .kpis small { display: block; line-height: 1.35; overflow-wrap: anywhere; } .kpis { margin-top: 8px; } .kpis b { font-size: 19px; }
 .mini button { white-space: normal; }
 
 /* ---------- three tabs: every screen shows only its own parts ---------- */
 body[data-tab="marathon"] [data-for]:not([data-for="marathon"]), body[data-tab="traffic"] [data-for]:not([data-for="traffic"]), body[data-tab="simulation"] [data-for]:not([data-for="simulation"]) { display: none !important; }
 .topbar { justify-content: space-between; } .topbar .brand, .topbar .top-right, .seg { flex: none; } .brand-title, .brand-sub, .seg button, .views button, .tl-clock, .statusbar span { white-space: nowrap; }
-.brand { min-width: 0; } .top-center { flex: 0 1 auto; min-width: 0; gap: 10px; }
+.brand { min-width: 0; } .top-center { flex: 0 1 auto; min-width: 0; gap: 10px; margin: 0; } body[data-tab="marathon"] .topbar { gap: 10px; } body[data-tab="marathon"] #tabs button { padding: 5px 11px; } body[data-tab="marathon"] .views { gap: 5px; } body[data-tab="marathon"] .views button { padding: 7px 9px; }
 .seg.modes small, .cmpseg small { font-family: var(--sans); font-size: 10px; font-weight: 500; letter-spacing: 0.02em; }
 .seg.modes button { padding: 5px 15px; }
 #tabs button[data-tab="marathon"].on { background: linear-gradient(180deg, rgba(255,138,31,0.42), rgba(255,138,31,0.12)); text-shadow: 0 0 8px var(--orange); }
@@ -364,9 +364,11 @@ body:not([data-tab="marathon"]) .panel.left { width: 296px; } body:not([data-tab
 body[data-tab="traffic"][data-pane="analysis"] .panel.right { width: min(760px, calc(100vw - 340px)); } body[data-tab="traffic"][data-pane="analysis"] .cesium-viewer-bottom { right: min(776px, calc(100vw - 324px)) !important; } body[data-tab="traffic"][data-pane="analysis"] .subbar { right: min(790px, calc(100vw - 324px)); }
 body[data-tab="marathon"] #legend:empty { display: none; }
 .st-chips { display: inline-flex; gap: 8px; } .st-chips .chip { font-size: 9.5px; padding: 1px 8px; }
-#tlSpark { position: absolute; left: 0; right: 0; top: 2px; width: 100%; height: 24px; } #tlSpark path { fill: rgba(34,229,255,0.2); stroke: rgba(34,229,255,0.6); stroke-width: 1; vector-effect: non-scaling-stroke; } body:not([data-tab="marathon"]) .tl-jump input { width: 92px; }
+#tlSpark { position: absolute; left: 0; right: 0; top: 2px; width: 100%; height: 24px; } #tlSpark path { fill: rgba(34,229,255,0.2); stroke: rgba(34,229,255,0.6); stroke-width: 1; vector-effect: non-scaling-stroke; } body:not([data-tab="marathon"]) .tl-jump input { width: 108px; }
 .toast { position: fixed; left: 50%; top: 144px; transform: translateX(-50%); background: rgba(4,14,26,0.95); border: 1px solid rgba(34,229,255,0.5); border-radius: 8px; padding: 9px 16px; font-size: 12.5px; z-index: 9; }
 body.editing #cesiumContainer canvas { cursor: crosshair; } body.present .subbar { display: none; } body.present .cesium-viewer-bottom { right: 14px !important; }
+
+body[data-tab="traffic"][data-pane="analysis"] #selectionBody { max-width: 350px; }
 
 /* ---------- simulation ---------- */
 .scn { display: grid; gap: 5px; } .scn button { display: grid; text-align: left; gap: 1px; background: rgba(255,255,255,0.025); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; color: var(--text); cursor: pointer; } .scn button:hover { border-color: rgba(255,110,80,0.6); } .scn button.on { border-color: #ff6a55; background: rgba(255,75,62,0.16); box-shadow: inset 3px 0 0 #ff4b3e; } .scn b { font-size: 12.5px; } .scn small { font-size: 10px; color: var(--muted); }

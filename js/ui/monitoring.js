@@ -8,12 +8,12 @@ const sum = ([a, b]) => a + b;
 
 export function initMonitoring(app) {
   $('#pane-monitoring').innerHTML = `
+    <section id="tfGap" hidden></section>
     <section><h3><span class="h-idx">NOW</span>CITY MONITOR<small id="cityWhen"></small></h3><div class="tagrow" id="cityTag"></div>
       <div class="kpis" id="cityKpi"></div>
       <div class="ttl"><span>時間帯別の交通量</span><small>${app.spots.length}地点合計・1時間ごと</small></div><div id="cityKeys"></div><div id="cityChart"></div>
       <div class="ttl"><span>道路の交通負荷</span><small>主要道路の延長に占める割合</small></div><div id="loadShare" class="ckeys"></div>
       <p class="note">延べ通過数です。同じ車が複数の地点で数えられます。</p></section>
-    <section id="tfGap" hidden></section>
     <section><h3><span class="h-idx">CAM</span>AI CAMERAS<small>仮想${app.spots.length}台・クリックで移動</small></h3><table class="tbl" id="camTable"></table></section>`;
   $('#camTable').addEventListener('click', (e) => { const r = hit(e, '[data-id]'); if (r) app.select({ kind: 'spot', id: r.dataset.id }, true); });
 }
