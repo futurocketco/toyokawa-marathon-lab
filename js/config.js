@@ -1,6 +1,8 @@
 // Central configuration: data sources, camera presets and styling.
 // All endpoints below are public, key-less and CORS-enabled (verified 2026-12).
 
+import { LOAD } from './data/assumptions.js';
+
 export const CONFIG = {
   app: {
     title: 'TOYOKAWA MARATHON LAB',
@@ -83,7 +85,7 @@ export const CONFIG = {
   // counted mode, kinds of day and load classes of the traffic tabs (colours from Higashikurume Urban Lab)
   modes: { car: { label: '自動車', unit: '台', color: '#3987e5', glow: '#7cc0ff' } },
   day: { weekday: { label: '平日', color: '#3987e5' }, holiday: { label: '休日（推定）', color: '#d95926', dash: '5 3' } },
-  load: { warn: 0.7, over: 1.0, colors: ['#12a594', '#ffd84d', '#f0384c'], labels: ['余裕あり', 'やや高い', '想定容量超'] },
+  load: { ...LOAD, colors: ['#12a594', '#ffd84d', '#f0384c'], labels: ['余裕あり', 'やや高い', '想定容量超'] },
 
   buildingStyle: {
     // Height-graded "control room" palette (low -> high)

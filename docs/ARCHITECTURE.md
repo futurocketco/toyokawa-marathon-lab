@@ -7,42 +7,66 @@ index.html            画面骨格（パネル・トップバー・ステータ�
 css/style.css         ダーク / 管制室風の UI
 js/
   config.js           データ配信URL、ベースマップ、カメラプリセット、配色（設定はここに集約）
-  main.js             起動処理。レイヤー登録と UI の結線
+  main.js             起動処理と、3つのタブが共有するもの（3D地図、時計、パネル、レイヤーのON/OFF、選択、PNG）
+  tabs/
+    marathon.js       MARATHON タブの結線
+    traffic.js        TRAFFIC・SIMULATION タブの結線
   core/
     viewer.js         Cesium Viewer の生成（ion 不使用）、ベースマップ、カメラ、2D/3D 切替
     terrain-gsi.js    国土地理院 DEM PNG → Cesium 地形。標高サンプリングの API も持つ
     layer-registry.js レイヤーのライフサイクル管理と簡易イベントバス
+    path.js / declutter.js  道路に沿った座標の計算、ラベルの重なり回避
   layers/
     plateau-buildings.js  PLATEAU 3D Tiles（LOD2）。高さで色分け
     course.js             コース線・光のカーテン・km地点・ランナー動線
     poi.js                スタート/ゴール、主要交差点、給水所、折り返し、規制注記
     regulation.js         交通規制（通行止め／片側規制／通行可能区間と方向の矢印）、時刻による状態変化、公式予定と推定解除の切替
     runners.js            BillboardCollection によるランナー描画（進行方向に向けた粒子、先頭・最後尾のマーカーとラベル、ラベルの重なり回避）
-    traffic.js            道路交通（線の色・太さ・線種、候補地点の印）
+    roads.js              道路の線（色＝交通量・負荷・速度・データの有無・規制による増減、太さ＝交通量）、迂回経路の強調
+    agents.js             車両の粒子（通常の車と迂回中の車）
+    spots.js              車両計測のAIカメラ地点と3D柱（id: spots, columns）
+    closures.js           規制区間の破線・標識、増減ラベル
+    heatmap.js            交通量ヒートマップ（id: trafficHeat）
     planned.js            Phase 2 以降のレイヤー定義（UI のロードマップに表示）
   sim/
     clock.js          シミュレーション時計（ランナー・交通規制・将来の実測データ再生で共有）
     course-geometry.js  距離→座標（ECEF）と横方向ベクトルの事前計算テーブル（2m刻み）、交差点の通過位置の検索
     runner-model.js   3,200人の生成（乱数シード固定）、閉形式の運動モデル、関門・収容、集計、最終通過時刻カーブ
-  traffic/            交通分析の計算（Cesium に依存しない。tools/ からも使う）
+    scenario.js       規制シナリオ（公式・姫街道のみ・カスタム）
+    detour.js         規制による迂回の計算
+    traffic-sim.js    シナリオの状態と、5分ごとの計算結果の保持
+  data/               Cesium に依存しない。tools/ からも使う
     assumptions.js    すべての仮定値（平日比、値のない道路の交通量・容量・速度、迂回計算の設定）
-    network.js        道路ネットワーク。平日の公表値と日曜の推計を別メソッドで返す
-    detour.js         規制による迂回の簡易シミュレーション
+    road-network.js   道路網と通常時の交通量。値の種類（実測・推定・仮定）を返す
+    feeds.js          計測地点ごとの時系列。計測データがあれば差し替える
+    counts.js         車両計測データ（CSV / JSON）の読み書き
     candidates.js     調査の空白の集計とAIカメラ候補地点の採点
-    counts.js         車両計測データ（tml.traffic-counts/1）の読み込み
-  ui/traffic-ui.js    交通分析パネルと道路の詳細
+  ui/monitoring.js・analysis.js・data-panel.js  TRAFFIC の右パネル
+  ui/simulation.js    SIMULATION の左右のパネル
+  ui/road-ui.js       道路・交差点・迂回経路・候補地点の詳細
+  ui/timeline.js      下部のタイムライン（時刻の範囲・速度・目盛りはタブごとに設定）
   ui/charts.js        折れ線グラフ
   ui/panels.js        パネルの DOM 処理
-  ui/sim-ui.js        タイムライン、シミュレーション集計、規制パネル、選択した対象の詳細表示
+  ui/sim-ui.js        ランナーの集計、規制パネル、選択した対象の詳細表示
 data/
   courses.geojson     3コース（LineString）とメタデータ（status, source, routed_length_m …）
   km-markers.geojson  km地点（推定位置）と途中制限時刻
   poi.geojson         スタート/ゴール・交差点など
   regulation.geojson  交通規制区間（2025年大会の交通規制図より）
   traffic.json        主要道路網とセンサスの値（tools/build_traffic.py で生成）
+  traffic-spots.json  車両計測のAIカメラ地点（仮想・18地点）
   traffic-counts.sample.json  車両計測データの形式サンプル（実測ではない）
 tools/                コース再現のパイプライン（OSM 取得 → 経路探索 → GeoJSON 生成）とスクリーンショット取得
 ```
+
+## 3つのタブ
+
+地図・時計・パネルの枠・タイムラインは1つを共用し、`config.js` の `tabs` に、タブごとのレイヤー・視点・背景・建物の配色を書きます。
+
+- HTML の `data-for="marathon|traffic|simulation"` は、`body[data-tab]` が一致するときだけ表示します。
+- タブを離れるときに、時刻・速度・視点・レイヤーのON/OFFを覚え、戻ったときに復元します。時刻は MARATHON と SIMULATION で共通、TRAFFIC は別です。
+- 道路データが読み込めない場合も、MARATHON は動きます。
+- TRAFFIC と SIMULATION のモジュールは、Higashikurume Urban Lab（FutuRocket）のコードを取り込み、豊川市のデータに置き換えたものです。ファイル名と関数名を合わせてあるので、改良を相互に取り込めます。
 
 ## レイヤーの約束事
 
@@ -73,15 +97,13 @@ tools/                コース再現のパイプライン（OSM 取得 → 経�
 
 | 機能 | 追加するモジュール | 想定データ |
 |---|---|---|
-| AIデバイス設置地点 | `layers/sensors.js` | `data/sensors.geojson`（Point：id, name, type, status, installedAt） |
-| 通過数（3Dの柱） | `layers/flow-columns.js` | `{sensorId, ts, pedestrians, vehicles}` の時系列。柱は `cylinder` か `Primitive` のインスタンス描画で、高さに件数を対応させる |
-| ヒートマップ | `layers/heatmap.js` | グリッド / H3 セルごとの集計。地表へのクラシフィケーション、または deck.gl の併用 |
-| 時間帯別の再生 | `core/timeline.js` | Cesium の `Clock` と `SampledProperty`。UI にタイムラインを追加 |
-| 通常時と大会当日の比較 | **実装済み** `layers/traffic.js` | 交通分析を参照 |
+| 通過数（3Dの柱） | **実装済み** `layers/spots.js`（車両） | 歩行者の通過数は未実装 |
+| ヒートマップ | **実装済み** `layers/heatmap.js`（車両） | 人流のヒートマップは未実装 |
+| 通常時と大会当日の比較 | **実装済み** SIMULATION タブ | 「交通量と規制の影響」を参照 |
 | コース候補の比較 | `courses.geojson` に `status: "candidate"` の Feature を追加 | 距離・規制延長・交差点数・沿道人口の比較パネル |
 | 交通規制区間 | **実装済み** `layers/regulation.js` | `data/regulation.geojson`（LineString：type=closed/one-lane, start, end）。今後、区間ごとの解除時刻（関門時刻から推定）や看板設置箇所を追加できる |
 
-データ取得元を差し替えやすくするため、将来は `js/data/` に API クライアント（静的 JSON とリアルタイム API の切替）を置く想定です。
+リアルタイムの計測値を受け取るときは、`js/data/feeds.js` に取得処理を追加する想定です。
 
 ## ランナーシミュレーション
 
@@ -124,7 +146,7 @@ AIデバイスの実測データは、`MeasuredSource`（例：`js/sim/measured-
 - 端末からは匿名の集計値だけを送る想定で、画像・顔・ゼッケン番号は形式に含めていません。
 - 開催日は `EVENT_DATE` で固定しています。別の大会のデータを使うときは変更が必要です。リアルタイム受信は未実装です。
 
-## 交通分析
+## 交通量と規制の影響
 
 データ作成：`tools/fetch_traffic.sh`（OpenStreetMap とセンサスCSVの取得）→ `tools/build_traffic.py`（`data/traffic.json` を生成）→ `tools/make_traffic_sample.mjs`（形式サンプル）。
 
@@ -132,22 +154,28 @@ AIデバイスの実測データは、`MeasuredSource`（例：`js/sim/measured-
 - **向き**：区間の起点→終点を下りとみなす。
 - **値の種類**：`observed`（令和3年度に観測）、`estimated`（非観測。表に値あり）、`none`（交通量の記載なし）、`sec: null`（対応なし）。生成時に、時間帯別の合計が公表12時間交通量と一致することを確かめる。12時間観測の区間の夜間は、公表された夜間合計を仮の割合で配分（`night: assumed`）。
 - **規制**：`regulation.geojson` の線と一致する道路に、方向ごとの通行止め・1車線規制を付ける。「通行可能」の線と重なる向きは通行可とする。番号のある道路に15m未満だけ重なる端部は無視する。
-- **迂回計算**（`detour.js`）：規制方向の交通を直進の流れに分け、規制の前後900m以内で分岐・復帰させ、通れる最短時間経路へ4回に分けて割り当てる。走行時間は BPR 式（1 + 0.15 × 負荷^4）。10分ごとに計算。規制区域内だけで完結する交通は「経路なし」として割り当てない。
-- **負荷**：時間交通量 ÷ 仮定の時間容量。容量は混雑度から逆算した12時間容量 × 10% × 55%。センサスの「混雑度」とは別の指標。
+- **休日**：公表データがないため、平日の24時間交通量 × 平日比（初期値0.9）を、仮定した休日の時間変動で配分する。大会は日曜日なので、SIMULATION は休日を初期値にする。
+- **値のない道路**：道路種別ごとの仮定値（`ROAD_DEFAULT`）を使い、画面では薄い線と「仮定値」の表示で区別する。ゼロとしては扱わない。
+- **規制の種類**：全面通行止め、片側車線規制（容量が減り、一部の車が避ける）、片方向のみ通行止め。区間ごとに開始・終了時刻を持つ。
+- **迂回計算**（`sim/detour.js`）：規制方向の交通を、交差点を直進する流れに分ける。流れごとに、規制の前後900m以内で分岐・復帰させ、通れる経路を最大3本探し、所要時間に応じて割り当てる。4回に分けて割り当て、後の分は先に回った車による遅れを受ける。走行時間は BPR 式（1 + 0.15 × 負荷^4）。5分ごとに計算し、解除後は20分で通常に戻す。経路が見つからない交通は「迂回路なし」として台数を表示する。
+- **増減ラベル**：計算結果から作る。決め打ちの増加量はない。
+- **負荷（混雑リスク）**：時間交通量 ÷ 想定容量。容量は混雑度から逆算した12時間容量 × 10% × 55%。混雑度の公表がない道路は、種別ごとの仮定値。70%以上を「やや高い」、100%以上を「想定容量超」とする。センサスの「混雑度」とは別の指標で、渋滞の実測ではない。
+- **車両の粒子**：交通量と速度から同時に走っている台数を求め、その7割を描く。実在の車両ではない。
 - **候補地点**：観測値のない交通の割合40点、迂回の増加量40点、規制区域の境目20点。350m以上離して8か所。
 
-### 車両計測データ `tml.traffic-counts/1`
+### 車両計測データ `tml.traffic-counts/1`（JSON）・CSV
 
 ```json
-{ "schema": "tml.traffic-counts/1", "source": "device",
-  "devices": [ { "id": "TRF-01", "name": "姫街道 西", "lon": 137.36, "lat": 34.8296, "bearing_a": 105 } ],
-  "records": [ { "device_id": "TRF-01", "interval_start": "2025-11-16T10:00:00+09:00", "interval_sec": 900, "direction": "A", "small": 180, "large": 12 } ] }
+{ "schema": "tml.traffic-counts/1", "source": "sensor", "event_dates": ["2025-11-16"],
+  "records": [ { "device_id": "TRF-01", "interval_start": "2025-11-16T10:00:00+09:00", "interval_sec": 900, "direction": "A", "day_type": "event", "vehicle": 192 } ] }
 ```
 
-- `bearing_a` は方向Aの進行方位（北=0、東=90）。端末は40m以内の主要道路に自動で対応づける。
-- `small` / `large` の代わりに合計の `vehicles` でもよい。同じ端末・時刻・方向の再送は無視する。
-- `source` が `device` のときだけ「実測」と表示し、それ以外は「サンプルデータ」とする。
-- 匿名の集計値だけを扱い、画像やナンバーは形式に含めない。計測値は比較表示用で、推計の計算には反映しない。
+CSV の列：`device_id, interval_start, interval_sec, direction, day_type, vehicle, data_kind`（画面の「CSV 書き出し」で見本を保存できる）。
+
+- `device_id` は `data/traffic-spots.json` の地点。新しい地点は JSON の `devices`（`id, name, lon, lat, bearing_a`）で追加でき、40m以内の主要道路に対応づける。`bearing_a` は方向Aの進行方位（北=0、東=90）。
+- `source`（CSVは `data_kind`）が `sensor` か `device` のときだけ「AIカメラ実測」と表示し、それ以外は「デモ用サンプル」とする。
+- 平日・休日の計測値は、その道路の通常交通量を置き換える。大会当日（`event`）の計測値は通常交通量に混ぜず、試算との比較だけに使う。
+- 匿名の集計値だけを扱い、画像やナンバーは形式に含めない。ファイルはブラウザの中だけで処理し、送信しない。
 
 ## 3D表示の鮮明さ
 
