@@ -42,24 +42,15 @@ export function renderCourseList(courses, bus) {
   }
 }
 
-export function renderLayerList(items, onToggle) {
-  const box = $('#layerList');
-  box.innerHTML = '';
-  const inputs = {};
-  for (const it of items) {
-    const row = document.createElement('label');
-    row.className = 'toggle';
-    row.innerHTML = `<span>${it.label}</span><input type="checkbox" ${it.on ? 'checked' : ''}><span class="sw"></span>`;
-    inputs[it.id] = row.querySelector('input');
-    inputs[it.id].addEventListener('change', (e) => onToggle(it.id, e.target.checked));
-    box.appendChild(row);
-  }
-  return { set: (id, on) => { if (inputs[id]) inputs[id].checked = on; } };
+/** items: [{ id, label, sub }]; `on` holds the current state by id. */
+export function renderLayerList(items, on, onToggle) {
+  $('#layerList').innerHTML = items.map((it) => `<label class="toggle"><span>${it.label}${it.sub ? `<small>${it.sub}</small>` : ''}</span><input type="checkbox" data-l="${it.id}" ${on[it.id] ? 'checked' : ''}><span class="sw"></span></label>`).join('');
+  $('#layerList').onchange = (e) => onToggle(e.target.dataset.l, e.target.checked);
 }
 
-export function renderBasemapSelect(current, onChange) {
+export function renderBasemapSelect(onChange) {
   const sel = $('#basemapSelect');
-  sel.innerHTML = CONFIG.basemaps.map((b) => `<option value="${b.id}" ${b.id === current ? 'selected' : ''}>${b.label}</option>`).join('');
+  sel.innerHTML = CONFIG.basemaps.map((b) => `<option value="${b.id}">${b.label}</option>`).join('');
   sel.addEventListener('change', () => onChange(sel.value));
 }
 
@@ -69,15 +60,9 @@ export function renderPlanned(planned) {
     .join('');
 }
 
-export function renderViewButtons(onView) {
-  const box = $('#viewButtons');
-  box.innerHTML = '';
-  for (const [key, v] of Object.entries(CONFIG.views)) {
-    const b = document.createElement('button');
-    b.textContent = v.label;
-    b.addEventListener('click', () => onView(key));
-    box.appendChild(b);
-  }
+export function renderViewButtons(keys, onView) {
+  $('#viewButtons').innerHTML = keys.map((k) => `<button data-k="${k}">${CONFIG.views[k].label}</button>`).join('');
+  $('#viewButtons').onclick = (e) => { if (e.target.dataset.k) onView(e.target.dataset.k); };
 }
 
 export function bindMode(onMode) {

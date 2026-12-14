@@ -11,7 +11,7 @@ function ticks(max) {
 
 /** Bins are equal slices of [from, to] (s of day). Redrawing keeps the hover position. */
 export function lineChart(el, opt) {
-  const { series, unit = '', t = null, from = 0, to = 86400, every = 6, width: W = 290, height: H = 128 } = opt;
+  const { series, unit = '', t = null, from = 0, to = 86400, every = 6, width: W = 318, height: H = 128 } = opt;
   const L = 34; const R = 6; const T = 8; const B = 17; const n = series[0].values.length; const bin = (to - from) / n;
   const tk = ticks(Math.max(...series.flatMap((s) => s.values.map((v) => v ?? 0)))); const top = tk[tk.length - 1];
   const xt = (s) => L + ((s - from) / (to - from)) * (W - L - R); const x = (i) => xt(from + (i + 0.5) * bin); const y = (v) => T + (1 - v / top) * (H - T - B);
@@ -28,9 +28,13 @@ export function lineChart(el, opt) {
   const i = el._hover; const on = i != null && i < n;
   if (on) { s += `<line class="cur" x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/>`; for (const q of series) if (q.values[i] != null) s += `<circle cx="${x(i)}" cy="${y(q.values[i])}" r="4" fill="${q.color}" stroke="#0a1220" stroke-width="2"/>`; }
   s += '</svg>';
-  if (on) s += `<div class="cam-tip" style="${i < n / 2 ? `left:${((x(i) + 8) / W) * 100}%` : `right:${((W - x(i) + 8) / W) * 100}%`}"><b>${hm(from + i * bin)}〜${hm(from + (i + 1) * bin)}</b>${series.map((q) => `<br><i style="--c:${q.color}"></i>${esc(q.label)} ${q.values[i] == null ? '—' : fmtN(q.values[i]) + unit}`).join('')}</div>`;
-  el.classList.add('cam-chart', 'tr-chart'); el.innerHTML = s; el._opt = opt;
+  if (on) s += `<div class="tip" style="${i < n / 2 ? `left:${((x(i) + 8) / W) * 100}%` : `right:${((W - x(i) + 8) / W) * 100}%`}"><b>${hm(from + i * bin)}〜${hm(from + (i + 1) * bin)}</b>${series.map((q) => `<br><i class="ck" style="--c:${q.color}"></i>${esc(q.label)} ${q.values[i] == null ? '—' : fmtN(q.values[i]) + unit}`).join('')}</div>`;
+  el.classList.add('chart'); el.innerHTML = s; el._opt = opt;
   el.onpointermove = (e) => { const r = el.getBoundingClientRect(); const k = Math.floor((((e.clientX - r.left) / r.width) * W - L) / ((W - L - R) / n)); const v = k >= 0 && k < n ? k : null; if (v !== el._hover) { el._hover = v; lineChart(el, el._opt); } };
   el.onpointerleave = () => { el._hover = null; lineChart(el, el._opt); };
 }
-export const keys = (series) => `<div class="cam-legend">${series.map((s) => `<span><i style="--c:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>`;
+export const keys = (series) => `<div class="ckeys">${series.map((s) => `<span><i class="ck" style="--c:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>`;
+export const seqColor = (v) => `rgba(57,135,229,${(0.07 + 0.93 * Math.min(1, v)).toFixed(3)})`;
+/** The element matching `sel` under a click. Live tables are redrawn several times a second: when that happens
+ *  between press and release, the click lands on the container, so look at the pointer position instead. */
+export const hit = (e, sel) => e.target.closest(sel) || document.elementFromPoint(e.clientX, e.clientY)?.closest(sel);

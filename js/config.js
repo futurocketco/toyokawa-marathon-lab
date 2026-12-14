@@ -46,9 +46,43 @@ export const CONFIG = {
     himekaido: { label: '姫街道区間', target: [137.3748, 34.8262], heading: -60, pitch: -28, range: 1100 },
     honohara: { label: '穂ノ原エリア', target: [137.3715, 34.8370], heading: 10, pitch: -38, range: 1700 },
     top: { label: '真上から', target: [137.3756, 34.8325], heading: 0, pitch: -90, range: 3800 },
-    wide: { label: '広域（迂回路）', target: [137.3735, 34.8300], heading: 0, pitch: -62, range: 7600 },
+    traffic: { label: '姫街道・コース周辺', target: [137.3752, 34.8278], heading: 0, pitch: -50, range: 4900 },
+    wide: { label: '広域', target: [137.3755, 34.8290], heading: 0, pitch: -58, range: 7200 },
+    himelow: { label: '姫街道（低い視点）', target: [137.3700, 34.8275], heading: 62, pitch: -24, range: 1500 },
+    sim: { label: '規制と迂回路', target: [137.3775, 34.8300], heading: 0, pitch: -50, range: 5000 },
+    north: { label: '北側の迂回路', target: [137.3790, 34.8410], heading: 0, pitch: -48, range: 2600 },
+    south: { label: '南側の迂回路', target: [137.3790, 34.8200], heading: 0, pitch: -48, range: 2600 },
   },
-  defaultView: 'overview',
+
+  // Three independent screens on one 3D city. layers: [id, label, note, shown at first]
+  tabs: {
+    marathon: {
+      views: ['overview', 'start', 'himekaido', 'honohara', 'top'], basemap: 'photo', palette: 'dark', title: 'SIMULATION TIME · 2025.11.16',
+      layers: [
+        ['plateau-bldg', 'PLATEAU 建築物モデル（LOD2）', '', true], ['courses', 'マラソンコース', '', true], ['runners', 'ランナー（3,200人シミュレーション）', '', true],
+        ['regulation', '交通規制（2025年大会）', '', false], ['poi', 'スタート / 主要交差点', '', true], ['cameras', 'AIカメラ（仮想・8地点）', '', true],
+      ],
+    },
+    traffic: {
+      views: ['traffic', 'wide', 'himelow'], basemap: 'photo', palette: 'light', title: 'TIME · 通常時の交通量',
+      layers: [
+        ['plateau-bldg', 'PLATEAU 3D建物', '2022年度', true], ['roads', '道路の交通量・負荷', '線の色と太さ', true], ['vehicles', '車両の動き', 'シミュレーション', true],
+        ['spots', 'AIカメラの計測値', '仮想', true], ['columns', '3D柱グラフ', '地点別', false], ['heatmap', '交通量ヒートマップ', '推定', false], ['courses', 'マラソンコース', '参考', false],
+      ],
+    },
+    simulation: {
+      views: ['sim', 'wide', 'himelow', 'north', 'south'], basemap: 'photo-dark', palette: 'dark', title: 'SCENARIO TIME',
+      layers: [
+        ['plateau-bldg', 'PLATEAU 3D建物', '2022年度', true], ['roads', '道路の交通量・負荷', '線の色と太さ', true], ['vehicles', '車両の動き', '迂回車はピンク', true], ['closures', '規制区間・増加量', '', true],
+        ['spots', 'AIカメラの計測候補', '仮想', false], ['columns', '3D柱グラフ', '地点別', false], ['heatmap', '交通量ヒートマップ', '推定', false], ['courses', 'マラソンコース', '2025年', false], ['runners', 'ランナー', '9〜13時', false],
+      ],
+    },
+  },
+
+  // counted mode, kinds of day and load classes of the traffic tabs (colours from Higashikurume Urban Lab)
+  modes: { car: { label: '自動車', unit: '台', color: '#3987e5', glow: '#7cc0ff' } },
+  day: { weekday: { label: '平日', color: '#3987e5' }, holiday: { label: '休日（推定）', color: '#d95926', dash: '5 3' } },
+  load: { warn: 0.7, over: 1.0, colors: ['#12a594', '#ffd84d', '#f0384c'], labels: ['余裕あり', 'やや高い', '想定容量超'] },
 
   buildingStyle: {
     // Height-graded "control room" palette (low -> high)
@@ -60,5 +94,19 @@ export const CONFIG = {
       [32, '#3f93b8'],
     ],
     alpha: 0.92,
+    // brighter walls for the TRAFFIC tab, as in Higashikurume Urban Lab
+    light: [[0, '#7b92a8'], [7, '#8aa4bc'], [12, '#9bbad3'], [20, '#b0d3ea'], [32, '#cdeaf8']],
   },
 };
+
+/** The kinds of values the traffic tabs distinguish everywhere. */
+export const DATA_KIND = {
+  observed: { label: '公表実測値', cls: 'k-public' },
+  estimated: { label: '公表推定値', cls: 'k-pubest' },
+  assumed: { label: '仮定値（公表値なし）', cls: 'k-est' },
+  holiday: { label: '休日・仮定に基づく推定値', cls: 'k-est' },
+  sensor: { label: 'AIカメラ実測', cls: 'k-sensor' },
+  sample: { label: 'デモ用サンプル', cls: 'k-sample' },
+  sim: { label: 'シミュレーション結果', cls: 'k-sim' },
+};
+export const tag = (k, text) => `<span class="kind ${DATA_KIND[k].cls}">${text || DATA_KIND[k].label}</span>`;

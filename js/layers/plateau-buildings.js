@@ -1,8 +1,8 @@
 // PLATEAU 3D Tiles (Toyokawa-shi, 2022, LOD2 untextured) streamed directly from the PLATEAU CDN.
 import { CONFIG } from '../config.js';
 
-function heightStyle(Cesium) {
-  const { stops, alpha } = CONFIG.buildingStyle;
+function heightStyle(Cesium, palette) {
+  const { alpha } = CONFIG.buildingStyle; const stops = palette === 'light' ? CONFIG.buildingStyle.light : CONFIG.buildingStyle.stops;
   const h = "Number(${feature['bldg:measuredHeight']})";
   const conditions = [...stops]
     .reverse()
@@ -41,12 +41,15 @@ export const plateauBuildingsLayer = {
       cacheBytes: 768 * 1024 * 1024,
       credit: CONFIG.sources.plateau.credit,
     });
-    tileset.style = heightStyle(Cesium);
+    this.C = Cesium; tileset.style = heightStyle(Cesium, this.palette);
     tileset.shadows = Cesium.ShadowMode.DISABLED;
     viewer.scene.primitives.add(tileset);
     tileset.show = this.on !== false;
     this.tileset = tileset;
   },
+
+  /** 'dark' (MARATHON, SIMULATION) or 'light' (TRAFFIC). */
+  setPalette(p) { if (p === (this.palette || 'dark')) return; this.palette = p; if (this.tileset) this.tileset.style = heightStyle(this.C, p); },
 
   setVisible(on) {
     this.on = on;

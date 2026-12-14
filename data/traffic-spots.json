@@ -1,0 +1,22 @@
+{"note": "車両計測用の仮想AIカメラ（提案用）。実機は設置していない。位置は道路データ上の目安で、設置の可否は未調査。",
+ "roles": {"hime": "姫街道・規制区間", "inflow": "規制区間への流入道路", "north": "北側の迂回候補", "south": "南側の迂回候補", "local": "周辺の市道・生活道路", "wide": "広域の幹線道路"},
+ "spots": [
+ {"id": "TRF-01", "name": "姫街道 市役所前", "role": "hime", "lon": 137.37430, "lat": 34.82600, "ref": "5", "main": true},
+ {"id": "TRF-02", "name": "姫街道 体育館前 西", "role": "hime", "lon": 137.36950, "lat": 34.82718, "ref": "5"},
+ {"id": "TRF-03", "name": "姫街道 野口町", "role": "inflow", "lon": 137.35350, "lat": 34.83135, "ref": "5", "main": true},
+ {"id": "TRF-04", "name": "姫街道 古宿町", "role": "inflow", "lon": 137.38800, "lat": 34.82230, "ref": "5", "main": true},
+ {"id": "TRF-05", "name": "豊川新城線 西門橋 南", "role": "inflow", "lon": 137.36422, "lat": 34.83140, "ref": "21", "main": true},
+ {"id": "TRF-06", "name": "東三河環状線 荒古橋 南東", "role": "inflow", "lon": 137.38890, "lat": 34.83140, "ref": "31"},
+ {"id": "TRF-07", "name": "豊川新城線 穂ノ原 西", "role": "north", "lon": 137.36411, "lat": 34.83870, "ref": "21"},
+ {"id": "TRF-08", "name": "東三河環状線 北側", "role": "north", "lon": 137.37430, "lat": 34.84456, "ref": "31", "main": true},
+ {"id": "TRF-09", "name": "三蔵子一宮線", "role": "north", "lon": 137.38700, "lat": 34.83680, "ref": "498", "main": true},
+ {"id": "TRF-10", "name": "豊橋豊川線 諏訪", "role": "south", "lon": 137.37250, "lat": 34.82040, "ref": "400", "main": true},
+ {"id": "TRF-11", "name": "諏訪停車場線", "role": "south", "lon": 137.36500, "lat": 34.82580, "ref": "378"},
+ {"id": "TRF-12", "name": "宿谷川線 南側", "role": "south", "lon": 137.38990, "lat": 34.81640, "ref": "495"},
+ {"id": "TRF-13", "name": "穂ノ原3丁目 西", "role": "local", "lon": 137.36740, "lat": 34.84015, "ref": "31"},
+ {"id": "TRF-14", "name": "南門橋 北", "role": "local", "lon": 137.36836, "lat": 34.83130, "ref": ""},
+ {"id": "TRF-15", "name": "末広通4丁目", "role": "local", "lon": 137.39660, "lat": 34.83050, "ref": ""},
+ {"id": "TRF-16", "name": "市役所東 南", "role": "local", "lon": 137.37655, "lat": 34.82250, "ref": ""},
+ {"id": "TRF-17", "name": "国道151号 馬場町", "role": "wide", "lon": 137.40700, "lat": 34.82800, "ref": "151", "main": true},
+ {"id": "TRF-18", "name": "国道1号 宿町", "role": "wide", "lon": 137.34900, "lat": 34.81730, "ref": "1", "main": true}
+ ]}

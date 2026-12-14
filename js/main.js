@@ -1,115 +1,151 @@
-// Toyokawa Marathon Lab — entry point.
+// Toyokawa Marathon Lab — entry point. Three independent screens share one 3D city, clock, panels and timeline:
+//   MARATHON (tabs/marathon.js), TRAFFIC and SIMULATION (tabs/traffic.js).
+// Each tab has its own layers, camera, basemap, time range and panels; this file only holds what they share.
 import { CONFIG } from './config.js';
 import { createViewer, setBasemap, flyToView, setViewImmediate, setMode } from './core/viewer.js';
 import { LayerRegistry, createBus } from './core/layer-registry.js';
 import { plateauBuildingsLayer } from './layers/plateau-buildings.js';
-import { courseLayer } from './layers/course.js';
-import { poiLayer } from './layers/poi.js';
-import { regulationLayer } from './layers/regulation.js';
-import { runnersLayer } from './layers/runners.js';
-import { camerasLayer } from './layers/cameras.js';
-import { trafficLayer, EVENT_VIEWS } from './layers/traffic.js';
 import { plannedLayers } from './layers/planned.js';
+import { courseLayer } from './layers/course.js';
+import { regulationLayer } from './layers/regulation.js';
 import { SimClock } from './sim/clock.js';
 import { toSec, hm } from './sim/runner-model.js';
+import { marathonTab, marathonLayers } from './tabs/marathon.js';
+import { trafficTab, trafficLayers, loadTraffic } from './tabs/traffic.js';
+import { initTimeline } from './ui/timeline.js';
 import * as ui from './ui/panels.js';
-import * as simui from './ui/sim-ui.js';
-import { SimCameraFeed, loadRecordFeed } from './sim/camera-feed.js';
-import { initTrafficPanel, renderRoad, updateRoad, renderCandidate } from './ui/traffic-ui.js';
-import { initCameraPanel, renderCameraSelection, updateCameraSelection } from './ui/camera-ui.js';
 
-const Cesium = window.Cesium;
+const Cesium = window.Cesium; const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)];
+const params = new URLSearchParams(location.search);
 const bus = createBus();
 const viewer = createViewer(Cesium, 'cesiumContainer');
-const params = new URLSearchParams(location.search);
-const clock = new SimClock(bus, {
-  time: params.get('t') ? toSec(params.get('t')) : toSec('10:25'),
-  speed: Number(params.get('speed')) || 60,
-  playing: params.get('paused') ? false : true,
-});
-window.tml = { Cesium, viewer, bus, clock }; // debug handle
+const TABS = Object.keys(CONFIG.tabs);
+const firstTab = TABS.includes(params.get('tab')) ? params.get('tab') : 'marathon';
+const screenOf = (tab) => (tab === 'marathon' ? marathonTab : trafficTab);
 
-let basemap = params.get('basemap') || CONFIG.basemaps[0].id;
-setBasemap(Cesium, viewer, basemap);
-setViewImmediate(Cesium, viewer, params.get('view') || CONFIG.defaultView);
+// MARATHON and SIMULATION share the time of the event; TRAFFIC has its own.
+const clock = new SimClock(bus, {});
+const asked = /^\d\d?:\d\d$/.test(params.get('t') || '') ? toSec(params.get('t')) : null;
+const times = { event: { time: toSec('10:25'), speed: 60, playing: !params.get('paused') }, traffic: { time: toSec('08:00'), speed: 300, playing: !params.get('paused') } };
+const timeOf = (tab) => times[tab === 'traffic' ? 'traffic' : 'event'];
+if (asked != null) timeOf(firstTab).time = asked;
+if (Number(params.get('speed'))) timeOf(firstTab).speed = Number(params.get('speed'));
 
-const registry = new LayerRegistry({ Cesium, viewer, config: CONFIG, bus, courseLayer, regulationLayer });
-registry.register(plateauBuildingsLayer);
-registry.register(regulationLayer);
-registry.register(trafficLayer); // after regulationLayer (uses its closures)
-registry.register(courseLayer);
-registry.register(runnersLayer); // after courseLayer (uses its geometry)
-registry.register(poiLayer);
-registry.register(camerasLayer);
-plannedLayers.forEach((l) => registry.register(l));
-window.tml.registry = registry;
+const tabState = Object.fromEntries(TABS.map((k) => [k, { on: Object.fromEntries(CONFIG.tabs[k].layers.map(([id, , , d]) => [id, d])), basemap: CONFIG.tabs[k].basemap, camera: null }]));
+if (CONFIG.basemaps.some((b) => b.id === params.get('basemap'))) tabState[firstTab].basemap = params.get('basemap');
+const state = { tab: '' };
+const app = { Cesium, viewer, bus, clock, state, selection: null };
+window.tml = app; // debug handle
 
-// ---- UI: top bar ----
-ui.renderViewButtons((key) => flyToView(Cesium, viewer, key));
-ui.bindMode((mode) => {
-  setMode(Cesium, viewer, mode);
-  registry.notifyMode(mode);
-});
-ui.renderBasemapSelect(basemap, (id) => { basemap = id; setBasemap(Cesium, viewer, id); });
+setBasemap(Cesium, viewer, tabState[firstTab].basemap);
+setViewImmediate(Cesium, viewer, params.get('view') in CONFIG.views ? params.get('view') : CONFIG.tabs[firstTab].views[0]);
+
+// Road data of TRAFFIC / SIMULATION. If it cannot be loaded, the marathon screen still works.
+const traffic = loadTraffic(); traffic.catch(() => {});
+const registry = new LayerRegistry({ Cesium, viewer, config: CONFIG, bus, courseLayer, regulationLayer, traffic, state, clock, sim: () => app.sim });
+[plateauBuildingsLayer, ...marathonLayers, ...trafficLayers, ...plannedLayers].forEach((l) => registry.register(l));
+for (const id of registry.layers.keys()) registry.visible.set(id, false); // the first tab switches on what it shows
+app.registry = registry;
+
+// ---------- helpers ----------
+app.toast = (text, ms = 5000) => { const el = $('#toast'); el.textContent = text; el.hidden = false; clearTimeout(app._toast); app._toast = setTimeout(() => { el.hidden = true; }, ms); };
+app.save = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; a.click(); };
+app.flyView = (key, duration) => {
+  let v = CONFIG.views[key]; if (state.tab === 'traffic' && state.pane === 'analysis') v = { ...v, target: [v.target[0] + 0.008, v.target[1]], range: v.range * 1.3 }; // keep the roads beside the wide panel
+  flyToView(Cesium, viewer, v, { duration });
+};
+const currentScreen = () => screenOf(state.tab);
+
+// ---------- top bar ----------
+ui.bindMode((mode) => { setMode(Cesium, viewer, mode); registry.notifyMode(mode); });
+ui.renderBasemapSelect((id) => { tabState[state.tab].basemap = id; setBasemap(Cesium, viewer, id); });
 ui.renderPlanned(plannedLayers);
-
-const toggles = [
-  { id: 'plateau-bldg', label: 'PLATEAU 建築物モデル（LOD2）', on: true },
-  { id: 'courses', label: 'マラソンコース', on: true },
-  { id: 'runners', label: 'ランナー（3,200人シミュレーション）', on: true },
-  { id: 'regulation', label: '交通規制（2025年大会）', on: true },
-  { id: 'traffic', label: '道路交通量（センサス・試算）', on: false },
-  { id: 'poi', label: 'スタート / 主要交差点', on: true },
-  { id: 'cameras', label: 'AIカメラ（仮想・8地点）', on: true },
-];
-let trafficUi = null;
-const layerUi = ui.renderLayerList(toggles, (id, on) => applyLayer(id, on));
-function applyLayer(id, on) {
-  registry.setVisible(id, on);
-  layerUi.set(id, on);
-  if (id === 'regulation') document.getElementById('regCard').hidden = !on;
-  if (id === 'traffic') {
-    if (regulationLayer.ready) regulationLayer.setArrowsOnly(on);
-    document.getElementById('trCard').hidden = !on || !trafficUi;
-    if (!on && ['road', 'candidate'].includes(selection?.kind)) { selection = null; renderSelection(); }
-  }
-  if (id === 'cameras') {
-    document.getElementById('camCard').hidden = !on || !camerasLayer.feed;
-    if (!on && selection?.kind === 'camera') { selection = null; renderSelection(); }
-  }
-}
-
-// Display mode: course / regulation / both / traffic (road traffic with the regulation on top)
-function setDisplay(mode) {
-  document.querySelectorAll('#displaySeg button').forEach((b) => b.classList.toggle('on', b.dataset.display === mode));
-  applyLayer('courses', mode !== 'regulation');
-  applyLayer('regulation', mode !== 'course');
-  applyLayer('traffic', mode === 'traffic');
-  poiLayer.setFilter?.(mode === 'course' ? 'course' : 'all');
-  document.body.dataset.display = mode;
-}
-document.querySelectorAll('#displaySeg button').forEach((b) => b.addEventListener('click', () => setDisplay(b.dataset.display)));
-
-document.getElementById('btnPresent').addEventListener('click', () => document.body.classList.toggle('present'));
+$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && app.ready) setTab(b.dataset.tab); });
+$('#btnPresent').addEventListener('click', () => document.body.classList.toggle('present'));
 window.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (['INPUT', 'SELECT'].includes(e.target.tagName)) return;
   if (e.key === 'p' || e.key === 'P') document.body.classList.toggle('present');
-  if (e.key === ' ') { e.preventDefault(); clock.play(); }
+  if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); clock.play(); }
 });
-document.getElementById('btnShot').addEventListener('click', () => {
-  viewer.render();
-  const a = document.createElement('a');
-  a.download = `toyokawa-marathon-lab-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.png`;
-  a.href = viewer.canvas.toDataURL('image/png');
-  a.click();
-});
-setTimeout(() => { const h = document.getElementById('hint'); if (h) h.style.opacity = '0'; }, 9000);
+setTimeout(() => { $('#hint').style.opacity = '0'; }, 9000);
 
-// ---- clock drives everything time-dependent ----
+// ---------- clock and timeline ----------
 viewer.scene.preRender.addEventListener(() => clock.tick(performance.now()));
-simui.initTimeline(clock, bus);
+app.tl = initTimeline(clock, bus, { onDay: (d) => app.setDay(d) });
+app.setTimeline = () => {
+  const c = currentScreen().timeline(CONFIG.tabs[state.tab].title, state.tab); Object.assign(clock, { min: c.min, max: c.max });
+  app.tl.set(c); app.tl.profile(c.profile || null); app.tl.setDay(state.day);
+};
+bus.on('clock:tick', (t) => { if (state.tab) currentScreen().tick(t); });
 
-// ---- status bar / FPS ----
+/** Redraws what follows the clock; `force` also redraws what normally updates twice a second. */
+app.refresh = (force = false) => {
+  if (!state.tab) return; // still loading
+  if (state.tab !== 'marathon') trafficTab.update(clock.time, force);
+  if (force) $('#legend').innerHTML = state.tab === 'marathon' ? '' : trafficTab.legend(tabState[state.tab].on);
+};
+
+// ---------- layers ----------
+app.applyLayer = (id, on) => {
+  const flags = tabState[state.tab].on; if (!(id in flags)) return;
+  flags[id] = on; registry.setVisible(id, on); const box = $(`#layerList [data-l="${id}"]`); if (box) box.checked = on;
+  currentScreen().onLayer(id, on); app.refresh(true);
+};
+
+// ---------- selection ----------
+app.renderSelection = () => {
+  const sel = app.selection; marathonTab.marked(sel); trafficTab.marked(sel);
+  ui.showSelection(sel ? currentScreen().render(sel) ?? sel.html : null);
+  if (sel) { if (state.tab === 'marathon') { if (sel.kind === 'camera') marathonTab.tick(clock.time); } else trafficTab.live(); }
+};
+app.select = (sel, go = false) => {
+  app.selection = sel; app.renderSelection(); app.refresh(true); if (!sel) return;
+  $('#rightPanel').scrollTo({ top: 0, behavior: 'smooth' }); if (go) trafficTab.fly(sel);
+};
+$('#selClose').addEventListener('click', () => app.select(null));
+
+// ---------- tabs ----------
+function setTab(tab, first = false) {
+  if (tab === state.tab) return;
+  if (tab !== 'marathon' && !app.net) { app.toast('交通データを読み込めませんでした。再読み込みしてください。'); return; }
+  if (!first) {
+    const old = state.tab; Object.assign(timeOf(old), { time: clock.time, speed: clock.speed, playing: clock.playing });
+    const c = viewer.camera; tabState[old].camera = { destination: c.positionWC.clone(), orientation: { direction: c.directionWC.clone(), up: c.upWC.clone() } };
+    app.select(null); if (old !== 'marathon') trafficTab.leave();
+  }
+  const def = CONFIG.tabs[tab]; const ts = tabState[tab];
+  state.tab = tab; document.body.dataset.tab = tab;
+  $$('#tabs button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab); });
+  if (tab !== 'marathon') trafficTab.enter(tab);
+  $('#layerIdx').textContent = tab === 'traffic' ? '01' : '02';
+  ui.renderLayerList(def.layers.map(([id, label, sub]) => ({ id, label, sub })), ts.on, app.applyLayer);
+  for (const id of registry.layers.keys()) if (!(id in ts.on)) registry.setVisible(id, false);
+  for (const [id, on] of Object.entries(ts.on)) { registry.setVisible(id, on); currentScreen().onLayer(id, on); }
+  ui.renderViewButtons(def.views, (k) => app.flyView(k)); plateauBuildingsLayer.setPalette(def.palette);
+  $('#basemapSelect').value = ts.basemap;
+  if (!first) {
+    setBasemap(Cesium, viewer, ts.basemap);
+    if (viewer._tmlMode !== '2d') { if (ts.camera) viewer.camera.flyTo({ ...ts.camera, duration: 1 }); else app.flyView(def.views[0], 1.2); }
+  }
+  app.setTimeline(); const c = timeOf(tab); clock.speed = c.speed; clock.playing = c.playing; clock.set(c.time);
+  $('#leftPanel').scrollTop = 0; $('#rightPanel').scrollTop = 0; app.refresh(true);
+}
+app.setTab = setTab;
+
+// ---------- PNG ----------
+app.snapshot = () => { // TRAFFIC / SIMULATION: with a caption (screen, time, data note, required credits)
+  viewer.render(); const src = viewer.canvas; if (state.tab === 'marathon') return src.toDataURL('image/png');
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d'); g.drawImage(src, 0, 0); const k = Math.max(0.7, c.width / 1920); const sans = '"Noto Sans JP", sans-serif'; const [title, note] = trafficTab.caption();
+  const bar = (y, h) => { g.fillStyle = 'rgba(3,8,16,0.78)'; g.fillRect(0, y, c.width, h); }; bar(0, 64 * k); bar(c.height - 52 * k, 52 * k); g.textBaseline = 'middle';
+  const text = (s, x, y, font, col, al = 'left') => { g.font = font; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); };
+  text('TOYOKAWA MARATHON LAB', 24 * k, 32 * k, `700 ${27 * k}px Rajdhani, ${sans}`, '#eaf6ff'); text(title, c.width - 24 * k, 32 * k, `700 ${24 * k}px ${sans}`, '#22e5ff', 'right');
+  text(note, 24 * k, c.height - 34 * k, `500 ${13 * k}px ${sans}`, '#ffd9a8');
+  text('出典: 国土交通省 Project PLATEAU（豊川市2022年度）・令和3年度道路交通センサスを加工 ／ 国土地理院 ／ 豊川市 ／ © OpenStreetMap contributors　　© 2026 FutuRocket Inc.', 24 * k, c.height - 15 * k, `400 ${11.5 * k}px ${sans}`, '#a9bbcf');
+  return c.toDataURL('image/png');
+};
+$('#btnShot').addEventListener('click', () => app.save(app.snapshot(), `toyokawa-marathon-lab-${state.tab === 'marathon' ? '' : `${state.tab}-`}${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '')}.png`));
+
+// ---------- pointer ----------
 const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
 handler.setInputAction((m) => {
   const cart = viewer.scene.pickPosition(m.endPosition) || viewer.camera.pickEllipsoid(m.endPosition);
@@ -119,156 +155,42 @@ handler.setInputAction((m) => {
   ui.setStatus('stElev', `ELEV ${(c.height - CONFIG.geoidHeight).toFixed(1)} m`);
 }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 
-let frames = 0;
-let fpsT = performance.now();
-viewer.scene.postRender.addEventListener(() => {
-  frames++;
-  const now = performance.now();
-  if (now - fpsT > 1000) {
-    window.tml.fps = (frames * 1000) / (now - fpsT);
-    ui.setStatus('stFps', `${window.tml.fps.toFixed(0)} FPS`);
-    frames = 0; fpsT = now;
-    const c = viewer.camera.positionCartographic;
-    ui.setStatus('stCam', `CAM ${Math.round(c.height - CONFIG.geoidHeight)} m`);
-    ui.setStatus('stHeading', `HDG ${Math.round(Cesium.Math.toDegrees(viewer.camera.heading))}°  PITCH ${Math.round(Cesium.Math.toDegrees(viewer.camera.pitch))}°`);
-  }
-});
-
-// ---- selection (refreshes live while the clock runs) ----
-let selection = null; // { kind, ... }
-function renderSelection() {
-  camerasLayer.select(selection?.kind === 'camera' ? selection.id : null);
-  trafficLayer.select(selection?.kind === 'road' ? selection.id : null);
-  if (selection?.kind === 'road') { ui.showSelection(renderRoad(selection.id)); return updateRoad(selection.id); }
-  if (selection?.kind === 'candidate') return ui.showSelection(renderCandidate(selection.index));
-  if (selection?.kind === 'camera') {
-    ui.showSelection(renderCameraSelection(camerasLayer, selection.id));
-    return updateCameraSelection(camerasLayer, selection.id, clock.time);
-  }
-  if (!selection) return ui.showSelection(null);
-  if (selection.kind === 'regulation') return ui.showSelection(simui.renderRegulationSelection(regulationLayer, selection.id));
-  if (selection.kind === 'poi') return ui.showSelection(simui.renderPoiSelection(selection.x, runnersLayer.sim, clock.time));
-  return ui.showSelection(selection.html);
-}
-bus.on('clock:tick', () => {
-  if (selection?.kind === 'camera') updateCameraSelection(camerasLayer, selection.id, clock.time); // in place: keeps hover / open table
-  else if (selection?.kind === 'road') updateRoad(selection.id);
-  else if (selection && !['static', 'candidate'].includes(selection.kind)) renderSelection();
-});
-const selectCamera = (id) => {
-  selection = { kind: 'camera', id };
-  renderSelection();
-  document.getElementById('rightPanel').scrollTo({ top: 0, behavior: 'smooth' });
-};
-
-handler.setInputAction((click) => {
-  const cam = camerasLayer.hitTest(click.position); // before scene.pick: runners may cover the chip
-  if (cam) return selectCamera(cam);
-  const road = trafficLayer.pick(click.position); // roads lie under buildings, runners and the regulation lines
-  if (road) { selection = road; return renderSelection(); }
-  const picked = viewer.scene.pick(click.position);
+handler.setInputAction(({ position }) => {
+  if (!app.ready) return;
+  const own = currentScreen().click(position); if (own !== undefined) return app.select(own);
+  const picked = viewer.scene.pick(position);
   if (picked instanceof Cesium.Cesium3DTileFeature) {
     const h = picked.getProperty('bldg:measuredHeight');
-    const cls = picked.getProperty('bldg:class');
-    const id = picked.getProperty('uro:BuildingIDAttribute_uro:buildingID');
-    selection = { kind: 'static', html: `<div class="sel-kind">PLATEAU BUILDING</div><div class="sel-name">${cls || '建物'}</div>
-      計測高さ: <b>${h != null ? Number(h).toFixed(1) + ' m' : '—'}</b><br>建物ID: ${id || '—'}` };
-    return renderSelection();
+    return app.select({ kind: 'static', html: `<div class="sel-kind">PLATEAU BUILDING</div><div class="sel-name">${picked.getProperty('bldg:class') || '建物'}</div>
+      計測高さ: <b>${h != null ? Number(h).toFixed(1) + ' m' : '—'}</b><br>建物ID: ${picked.getProperty('uro:BuildingIDAttribute_uro:buildingID') || '—'}` });
   }
-  const ent = picked?.id;
-  if (ent?.properties) {
-    const p = ent.properties.getValue(Cesium.JulianDate.now());
-    if (p.kind === 'regulation') selection = { kind: 'regulation', id: p.id };
-    else if (p.kind === 'intersection' && window.tml.intersections) {
-      const x = window.tml.intersections.find((i) => i.id === p.id);
-      selection = x ? { kind: 'poi', x } : null;
-    } else if (p.kind === 'km') {
-      selection = { kind: 'static', html: `<div class="sel-kind">KM MARKER · ${p.course.toUpperCase()}</div><div class="sel-name">${p.km} km 地点</div>
-        途中制限時刻: <b>${p.cutoff || '—'}</b> <span class="tag-off">公式</span><br><small>位置は再現ルート上の推定</small>` };
-    } else {
-      selection = { kind: 'static', html: `<div class="sel-kind">${(p.kind || '').toUpperCase()}</div><div class="sel-name">${p.name_ja || p.name}</div>
-        対象コース: ${(p.courses || []).join(' / ')}${p.note ? `<br>${p.note}` : ''}<br><small>座標: ${p.coordSourceLabel || '—'}</small>` };
-    }
-    return renderSelection();
-  }
-  selection = null;
-  renderSelection();
+  const p = picked?.id?.properties?.getValue?.(Cesium.JulianDate.now());
+  return app.select(p && state.tab === 'marathon' ? marathonTab.feature(p) : null);
 }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
-// ---- load layers ----
+// ---------- status bar / FPS ----------
+let frames = 0; let fpsT = performance.now();
+viewer.scene.postRender.addEventListener(() => {
+  frames++; const now = performance.now(); if (now - fpsT <= 1000) return;
+  app.fps = (frames * 1000) / (now - fpsT); ui.setStatus('stFps', `${app.fps.toFixed(0)} FPS`); frames = 0; fpsT = now;
+  const c = viewer.camera; ui.setStatus('stCam', `CAM ${Math.round(c.positionCartographic.height - CONFIG.geoidHeight)} m`);
+  ui.setStatus('stHeading', `HDG ${Math.round(Cesium.Math.toDegrees(c.heading))}°  PITCH ${Math.round(Cesium.Math.toDegrees(c.pitch))}°`);
+  ui.setStatus('stAgents', state.tab && state.tab !== 'marathon' ? trafficTab.status() : '');
+});
+
+// ---------- load ----------
+marathonTab.init(app); trafficTab.init(app, params);
 (async () => {
   ui.setStatus('stLoad', 'LOADING PLATEAU / COURSE DATA…', 'loading');
   await registry.initAll();
-  ui.renderCourseList(courseLayer.courses, bus);
-
-  const sim = runnersLayer.sim;
-  window.tml.sim = sim;
-  if (sim) {
-    // intersections on the course: passes, expected counts and last-runner estimate
-    const geoms = runnersLayer.geoms;
-    const xs = poiLayer.features.filter((f) => f.properties.kind === 'intersection').map((f) => {
-      const [lon, lat] = f.geometry.coordinates;
-      const passes = [];
-      geoms.forEach((g, ci) => g.passesNear(lon, lat, 30).forEach((s) => passes.push({ ci, s })));
-      const expected = passes.reduce((a, ps) => a + sim.passTotal(ps.ci, ps.s), 0);
-      const lastPass = passes.length ? Math.max(...passes.map((ps) => sim.lastPassTime(ps.ci, ps.s))) : NaN;
-      const perCourse = [...new Set(passes.map((ps) => ps.ci))].map((ci) => ({
-        name: `${sim.courses[ci].props.nominal_km}K`,
-        last: Math.max(...passes.filter((ps) => ps.ci === ci).map((ps) => sim.lastPassTime(ci, ps.s))),
-      }));
-      // official release = latest scheduled end of the closures touching this junction
-      const kx = 111320 * Math.cos((lat * Math.PI) / 180);
-      const regs = regulationLayer.items.filter((it) => it.props.type !== 'open'
-        && it.base.some(([a, b]) => Math.hypot((a - lon) * kx, (b - lat) * 110540) < 30));
-      const official = regs.length ? Math.max(...regs.map((r) => r.officialEnd)) : null;
-      const regLabel = regs.length ? [...new Set(regs.map((r) => (r.props.type === 'one-lane' ? '片側規制' : '通行止め')))].join('・') : '';
-      return { id: f.properties.id, name: f.properties.name, coordSourceLabel: f.properties.coordSourceLabel, passes, expected, lastPass, perCourse, official, regLabel };
-    });
-    window.tml.intersections = xs;
-    regulationLayer.computeEstimates(sim, geoms);
-    simui.initSimPanel({
-      sim, intersections: xs.filter((x) => x.passes.length), courses: courseLayer.courses, bus,
-      onSelectPoi: (x) => { selection = { kind: 'poi', x }; renderSelection(); },
-      packStats: () => runnersLayer.stats,
-    });
-  }
-  if (sim && camerasLayer.ready) {
-    // Camera counts come from a feed: simulated passes by default, or a record file (?feed=<name>)
-    let feed = new SimCameraFeed(camerasLayer.cameras, sim, window.tml.intersections);
-    if (params.get('feed')) {
-      try { feed = await loadRecordFeed(params.get('feed'), camerasLayer.cameras, sim.courses.map((c) => c.id)); }
-      catch (err) { console.warn('[camera feed] using simulation:', err.message); }
-    }
-    camerasLayer.setFeed(feed);
-    runnersLayer.labelObstacles = () => camerasLayer.boxes();
-    initCameraPanel(camerasLayer, bus, selectCamera);
-    window.tml.cameras = camerasLayer;
-    applyLayer('cameras', true);
-    if (camerasLayer.byId(params.get('cam'))) selectCamera(params.get('cam'));
-  }
-  if (trafficLayer.ready) {
-    const pos = new Map(poiLayer.features.map((f) => [f.properties.id, f.geometry.coordinates]));
-    trafficLayer.setCameras(camerasLayer.cameras.map((c) => ({ id: c.id, name: c.name, pos: pos.get(c.intersection_id) })).filter((c) => c.pos));
-    trafficUi = initTrafficPanel({
-      trafficLayer, clock, bus,
-      onSelect: (id, index) => { selection = index != null ? { kind: 'candidate', index } : { kind: 'road', id }; renderSelection(); document.getElementById('rightPanel').scrollTo({ top: 0, behavior: 'smooth' }); },
-      fly: (p) => viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(p[0], p[1], CONFIG.geoidHeight + 15), 1), { duration: 1.2, offset: new Cesium.HeadingPitchRange(viewer.camera.heading, Math.max(-Math.PI / 2, viewer.camera.pitch), 1800) }),
-      onView: (v) => { if (trafficLayer.on && EVENT_VIEWS.includes(v)) applyLayer('regulation', true); },
-    });
-    trafficUi.setView(params.get('traffic') || 'weekday');
-    bus.on('traffic:params', () => { if (['road', 'candidate'].includes(selection?.kind)) { if (selection.kind === 'candidate') selection = null; renderSelection(); } });
-    window.tml.traffic = trafficLayer;
-  }
-  if (regulationLayer.ready) simui.initRegulationPanel(regulationLayer, clock, bus);
-  setDisplay(params.get('display') || (params.get('traffic') ? 'traffic' : 'course'));
-  if (params.get('reg') === '1') setDisplay('both');
-  clock.set(clock.time);
-  if (trafficUi && params.get('counts')) trafficUi.useCounts(params.get('counts'));
+  await marathonTab.ready(params);
+  try { Object.assign(app, await traffic); trafficTab.ready(params); } catch (err) { console.error('[traffic]', err); app.net = null; }
+  app.ready = true;
+  const tab = app.net ? firstTab : 'marathon'; setTab(tab, true); screenOf(tab).open(params);
 
   const showError = () => ui.setStatus('stLoad', `LOAD ERROR: ${registry.list().filter((l) => l.error).map((l) => l.id).join(', ')}`, 'loading');
   bus.on('layer:error', showError);
-  const failed = registry.list().filter((l) => l.error);
-  if (failed.length) showError();
+  if (registry.list().some((l) => l.error)) showError();
   else {
     // say what is still streaming in instead of "ready"
     let tiles = 0;
@@ -280,11 +202,8 @@ handler.setInputAction((click) => {
       else if (bldg.on !== false && !bldg.tileset?.tilesLoaded) ui.setStatus('stLoad', '3D建物 読込中…', 'loading');
       else ui.setStatus('stLoad', '● DATA READY', 'loading ok');
     };
-    showProgress();
-    setInterval(showProgress, 500);
+    showProgress(); setInterval(showProgress, 500);
   }
-  if (params.get('mode') === '2d') document.querySelector('#modeSeg [data-mode="2d"]').click();
+  if (params.get('mode') === '2d') $('#modeSeg [data-mode="2d"]').click();
   if (params.get('present')) document.body.classList.add('present');
-  window.tml.ready = true;
-  window.tml.hm = hm;
-})();
+})().catch((err) => { console.error(err); ui.setStatus('stLoad', `起動エラー: ${err.message}`, 'loading'); });

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Toyokawa Marathon Lab｜豊川市 マラソン大会 3D都市デジタルツイン</title>
-  <meta name="description" content="PLATEAU 3D都市モデル上でトヨカワシティマラソン大会のコースを可視化するプロトタイプ" />
+  <meta name="description" content="PLATEAU 3D都市モデル上で、豊川市のマラソン大会・通常時の交通量・交通規制の影響を可視化するプロトタイプ" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305101e'/%3E%3Cpath d='M6 22 L13 10 L19 18 L26 8' stroke='%2322e5ff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='26' cy='8' r='3' fill='%23ff8a1f'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="preconnect" href="https://cyberjapandata.gsi.go.jp" crossorigin />
@@ -18,7 +18,7 @@
   <link href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
   <link href="css/style.css" rel="stylesheet" />
 </head>
-<body>
+<body data-tab="marathon">
   <div id="cesiumContainer"></div>
   <div class="vignette"></div>
 
@@ -32,14 +32,19 @@
       </div>
     </div>
 
+    <div class="seg modes" id="tabs" role="tablist" aria-label="画面の切り替え">
+      <button role="tab" data-tab="marathon" class="on">MARATHON<small>マラソン大会</small></button>
+      <button role="tab" data-tab="traffic">TRAFFIC<small>通常時の交通量</small></button>
+      <button role="tab" data-tab="simulation">SIMULATION<small>交通規制の影響</small></button>
+    </div>
+
     <div class="top-center">
-      <div class="seg disp" id="displaySeg" aria-label="表示内容">
+      <div class="seg disp" id="displaySeg" data-for="marathon" aria-label="表示内容">
         <button data-display="course" class="on">マラソンコース</button>
         <button data-display="regulation">交通規制</button>
         <button data-display="both">重ねて表示</button>
-        <button data-display="traffic">交通分析</button>
       </div>
-      <div class="seg" id="modeSeg" role="tablist" aria-label="表示モード">
+      <div class="seg" id="modeSeg" aria-label="2D / 3D">
         <button data-mode="3d" class="on">3D</button>
         <button data-mode="2d">2D</button>
       </div>
@@ -47,32 +52,57 @@
     </div>
 
     <div class="top-right">
-      <span class="chip"><i class="dot live"></i>PLATEAU 3D Tiles</span>
-      <span class="chip ghost">PHASE 1 PROTOTYPE</span>
       <button class="icon-btn" id="btnShot" title="スクリーンショット (PNG)">⤓ PNG</button>
       <button class="icon-btn" id="btnPresent" title="パネルを隠す (P)">⛶</button>
     </div>
   </header>
 
+  <!-- View switches of the traffic tabs -->
+  <div class="subbar" data-for="traffic"><div class="seg modes" id="paneSeg" aria-label="表示の切り替え"><button data-pane="monitoring" class="on">MONITORING<small>交通量モニタリング</small></button><button data-pane="analysis">ANALYSIS<small>時間帯・地点の比較</small></button></div></div>
+  <div class="subbar" data-for="simulation">
+    <div class="seg cmpseg" id="simViewSeg" aria-label="比較表示"><button data-v="base">BASELINE<small>通常時</small></button><button data-v="scenario" class="on">SCENARIO<small>規制後</small></button><button data-v="diff">DIFFERENCE<small>変化</small></button></div>
+    <div class="seg disp" id="simMetricSeg" aria-label="指標"><button data-v="change" class="on">交通量</button><button data-v="risk">混雑リスク</button></div>
+  </div>
+
   <!-- Left panel -->
   <aside class="panel left glass" id="leftPanel">
-    <section>
+    <section data-for="marathon">
       <h3><span class="h-idx">01</span>COURSES<small>2025 トヨカワシティマラソン</small></h3>
       <p class="course-hint">カードをクリックでフォーカス ／ ● で表示切替</p>
       <div id="courseList"></div>
       <p class="provenance" id="courseProvenance"></p>
     </section>
 
+    <section data-for="simulation">
+      <h3><span class="h-idx">01</span>SCENARIO<small>交通規制の条件</small></h3>
+      <div class="scn" id="smScenarios"></div>
+      <div id="smOptions"></div>
+    </section>
+
     <section>
-      <h3><span class="h-idx">02</span>LAYERS</h3>
+      <h3><span class="h-idx" id="layerIdx">02</span>LAYERS</h3>
       <div id="layerList"></div>
+      <div data-for="traffic">
+        <label class="toggle"><span>公表値のない道路<small>仮定値</small></span><input type="checkbox" id="tfAssumed" checked><span class="sw"></span></label>
+        <label class="field"><span>道路の色分け</span><select id="metricSelect"></select></label>
+      </div>
       <label class="field">
         <span>ベースマップ</span>
         <select id="basemapSelect"></select>
       </label>
+      <div id="legend"></div>
     </section>
 
-    <section class="roadmap">
+    <section data-for="traffic">
+      <h3><span class="h-idx">02</span>SPOTS<small>主要な計測地点・台/h</small></h3>
+      <div id="spotList"></div>
+    </section>
+    <section data-for="simulation">
+      <h3><span class="h-idx">03</span>ASSUMPTIONS<small>計算の前提</small></h3>
+      <div id="smAssume"></div>
+    </section>
+
+    <section class="roadmap" data-for="marathon">
       <h3><span class="h-idx">03</span>ROADMAP<small>Phase 2 以降で実装予定</small></h3>
       <ul id="plannedList"></ul>
     </section>
@@ -81,13 +111,12 @@
   <!-- Right panel -->
   <aside class="panel right glass" id="rightPanel">
     <section id="selectionCard" hidden>
-      <h3><span class="h-idx">SEL</span>SELECTION</h3>
+      <h3><span class="h-idx">SEL</span>SELECTION<button class="x" id="selClose" title="閉じる" aria-label="閉じる">×</button></h3>
       <div id="selectionBody"></div>
     </section>
-    <section id="trCard" hidden>
-      <h3><span class="h-idx">TRF</span>ROAD TRAFFIC<small>国の平日調査＋試算</small></h3>
-      <div id="trBody" class="brief"></div>
-    </section>
+    <div data-for="traffic"><div id="pane-monitoring"></div><div id="pane-analysis" hidden></div><div id="pane-data"></div></div>
+    <div id="pane-simulation" data-for="simulation"></div>
+    <div data-for="marathon">
     <section id="camCard" hidden>
       <h3><span class="h-idx">CAM</span>AI CAMERA<small id="camSource"></small></h3>
       <div id="camBody" class="brief"></div>
@@ -112,6 +141,7 @@
         <p class="note">発着点は OKAKENアスリートフィールド（豊川市陸上競技場）。2026年大会は競技場改修のため開催中止、2027年大会に向けてコースを見直し中。本アプリは2025年大会の公式情報に基づくプロトタイプです。</p>
       </div>
     </section>
+    </div>
     <section>
       <h3><span class="h-idx">SRC</span>DATA SOURCES</h3>
       <ul class="sources">
@@ -119,7 +149,7 @@
         <li><b>地形・背景</b> 国土地理院 標高タイル（DEM10B）・地理院タイル（一部加工）</li>
         <li><b>コース</b> 豊川市「2025トヨカワシティマラソン大会 開催要項」コース図</li>
         <li><b>交通規制</b> 豊川市「交通規制のお知らせ」・<a href="https://www.city.toyokawa.lg.jp/material/files/group/48/toyokawacitymkisei.pdf" target="_blank" rel="noopener">公式交通規制図（PDF）</a></li>
-        <li><b>道路交通</b> 国土交通省「<a href="https://www.mlit.go.jp/road/census/r3/" target="_blank" rel="noopener">令和3年度 道路交通センサス</a>」を加工（平日調査。日曜・大会当日の値は推計・シミュレーション）</li>
+        <li><b>道路交通</b> 国土交通省「<a href="https://www.mlit.go.jp/road/census/r3/" target="_blank" rel="noopener">令和3年度 道路交通センサス</a>」を加工（2021年の平日調査。休日・大会当日の値は推定・シミュレーション）</li>
         <li><b>道路形状</b> © OpenStreetMap contributors (ODbL)</li>
         <li><b>ランナー</b> シミュレーション（仮定値・実測ではありません）</li>
         <li><b>AIカメラ</b> 提案用の仮想配置（実機は未設置）</li>
@@ -133,16 +163,16 @@
       <button id="tlReset" title="リセット（9:30）">⟲</button>
       <button id="tlPlay" class="play" title="再生 / 一時停止（Space）">▶</button>
     </div>
-    <div class="tl-clock"><small>SIMULATION TIME · 2025.11.16</small><b id="tlTime">--:--:--</b></div>
+    <div class="tl-clock"><small id="tlTitle">SIMULATION TIME · 2025.11.16</small><b id="tlTime">--:--:--</b></div>
+    <div class="seg day" id="daySeg" aria-label="平日 / 休日" hidden><button data-day="weekday">平日</button><button data-day="holiday">休日<small>推定</small></button></div>
     <div class="tl-track">
+      <svg id="tlSpark" viewBox="0 0 1000 24" preserveAspectRatio="none"></svg>
       <div class="tl-marks" id="tlMarks"></div>
       <div class="tl-rail"><div class="tl-progress" id="tlProgress"></div></div>
       <input type="range" id="tlRange" aria-label="シミュレーション時刻">
       <div class="tl-scale" id="tlScale"></div>
     </div>
-    <div class="tl-speed" id="tlSpeed">
-      <button data-x="1">1×</button><button data-x="10">10×</button><button data-x="30">30×</button><button data-x="60">60×</button><button data-x="120">120×</button>
-    </div>
+    <div class="tl-speed" id="tlSpeed"></div>
     <div class="tl-jump"><input type="time" id="tlJump" min="09:30" max="12:30" step="60" value="10:30"><button id="tlJumpBtn">JUMP</button></div>
   </div>
 
@@ -153,11 +183,14 @@
     <span id="stCam">CAM —</span>
     <span id="stHeading">HDG —</span>
     <span id="stFps">— FPS</span>
+    <span data-for="marathon" class="st-chips"><span class="chip"><i class="dot live"></i>PLATEAU 3D Tiles</span><span class="chip ghost">PHASE 1 PROTOTYPE</span></span>
     <span class="grow"></span>
+    <span id="stAgents"></span>
     <span class="copyright">© 2026 FutuRocket Inc. All Rights Reserved.</span>
     <span id="stLoad" class="loading">INITIALIZING…</span>
   </footer>
 
+  <div class="toast" id="toast" hidden></div>
   <div class="hint" id="hint">左ドラッグ: 移動 ／ 右ドラッグ・ホイール: ズーム ／ Ctrl+ドラッグ・中ドラッグ: 回転・傾き</div>
 
   <script type="module" src="js/main.js"></script>

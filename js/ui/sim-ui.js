@@ -1,50 +1,15 @@
-// Timeline (bottom), simulation stats card, regulation card and live selection details.
-import { hms, hm, toSec } from '../sim/runner-model.js';
+// Simulation stats card, regulation card and live selection details.
+import { hm, toSec } from '../sim/runner-model.js';
 import { REGULATION_STYLE } from '../layers/regulation.js';
 import { RUNNER_COLORS, TAIL_COLOR, mmss } from '../layers/runners.js';
 
 const $ = (s) => document.querySelector(s);
 const fmtN = (n) => n.toLocaleString('ja-JP');
-const TL_MIN = toSec('09:30');
-const TL_MAX = toSec('12:30');
-const MARKS = [
+/** Timeline marks of the marathon: [time, label, class]. */
+export const MARKS = [
   ['10:00', '規制開始', 'reg'], ['10:10', '片側規制', 'one'], ['10:30', '10km', 'c10'], ['10:45', '5km', 'c5'],
   ['10:55', '3km', 'c3'], ['11:10', '片側解除予定', 'one'], ['12:00', '規制終了予定', 'reg'],
-];
-
-// ---------------- timeline ----------------
-export function initTimeline(clock, bus) {
-  const range = $('#tlRange');
-  range.min = TL_MIN; range.max = TL_MAX; range.step = 1;
-  const pct = (t) => ((t - TL_MIN) / (TL_MAX - TL_MIN)) * 100;
-  $('#tlMarks').innerHTML = MARKS.map(([t, l, c]) => `<span class="mk ${c}" style="left:${pct(toSec(t))}%"><i></i><em>${t}</em><b>${l}</b></span>`).join('');
-  $('#tlScale').innerHTML = ['09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30'].map((t) => `<span style="left:${pct(toSec(t))}%">${t}</span>`).join('');
-
-  const play = $('#tlPlay');
-  const syncState = () => {
-    play.textContent = clock.playing ? '❚❚' : '▶';
-    play.classList.toggle('on', clock.playing);
-    document.querySelectorAll('#tlSpeed button').forEach((b) => b.classList.toggle('on', Number(b.dataset.x) === clock.speed));
-  };
-  play.addEventListener('click', () => clock.play());
-  $('#tlReset').addEventListener('click', () => { clock.play(false); clock.set(TL_MIN); });
-  document.querySelectorAll('#tlSpeed button').forEach((b) => b.addEventListener('click', () => clock.setSpeed(Number(b.dataset.x))));
-  let dragging = false;
-  range.addEventListener('input', () => { dragging = true; clock.set(Number(range.value)); });
-  range.addEventListener('change', () => { dragging = false; });
-  const jump = () => { const v = $('#tlJump').value; if (v) clock.set(toSec(v)); };
-  $('#tlJumpBtn').addEventListener('click', jump);
-  $('#tlJump').addEventListener('keydown', (e) => { if (e.key === 'Enter') jump(); });
-
-  const progress = $('#tlProgress');
-  bus.on('clock:frame', (t) => {
-    $('#tlTime').textContent = hms(t);
-    if (!dragging) range.value = Math.max(TL_MIN, Math.min(TL_MAX, t));
-    progress.style.width = `${Math.max(0, Math.min(100, pct(t)))}%`;
-  });
-  bus.on('clock:state', syncState);
-  syncState();
-}
+].map(([t, l, c]) => [toSec(t), l, c, t]);
 
 // ---------------- simulation card ----------------
 export function initSimPanel({ sim, intersections, courses, bus, onSelectPoi, packStats }) {
@@ -135,10 +100,12 @@ export function initRegulationPanel(layer, clock, bus) {
   const range = $('#regTime');
   range.addEventListener('input', () => clock.set(Number(range.value)));
   document.querySelectorAll('#regMode button').forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll('#regMode button').forEach((x) => x.classList.toggle('on', x === b));
     bus.emit('regulation:releaseMode', b.dataset.m);
-    noteMode(b.dataset.m);
   }));
+  bus.on('regulation:releaseMode', (m) => { // also set from the SIMULATION tab
+    document.querySelectorAll('#regMode button').forEach((x) => x.classList.toggle('on', x.dataset.m === m));
+    noteMode(m);
+  });
   const noteMode = (m) => {
     $('#regModeNote').innerHTML = m === 'official'
       ? '<b class="tag-off">公式予定</b> 規制時間は公表された予定時刻（10:00〜12:00、姫街道片側 10:10〜11:10）による再現表示です。実際は最終ランナーの通過後に順次解除されますが、区間ごとの解除時刻は公表されていません。'

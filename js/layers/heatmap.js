@@ -1,8 +1,9 @@
-// Pedestrian + bicycle heat map: Gaussian interpolation of the counts at the measuring spots.
-import { KX, KY } from '../data/road-network.js';
+// Vehicle heat map (after Higashikurume Urban Lab, where it shows pedestrians around the cameras): the hourly volume
+// of every road, smoothed over about 130 m.
+import { KX, KY, metres } from '../data/road-network.js';
 
-const RECT = [139.482, 35.729, 139.553, 35.778]; const W = 220; const H = Math.round((W * (RECT[3] - RECT[1]) * KY) / ((RECT[2] - RECT[0]) * KX));
-const SIGMA = 260; const FULL = 2200; // m; people per hour for the top of the scale
+const RECT = [137.334, 34.803, 137.418, 34.859]; const W = 220; const H = Math.round((W * (RECT[3] - RECT[1]) * KY) / ((RECT[2] - RECT[0]) * KX));
+const CELL = ((RECT[2] - RECT[0]) * KX) / W; const SIGMA = 130 / CELL;
 export const HEAT_STOPS = [[0, 60, 20, 110, 0], [0.12, 92, 40, 170, 0.35], [0.35, 190, 50, 160, 0.6], [0.65, 255, 110, 110, 0.75], [1, 255, 225, 150, 0.88]];
 const ramp = new Uint8ClampedArray(256 * 4);
 for (let i = 0; i < 256; i++) {
@@ -12,16 +13,23 @@ for (let i = 0; i < 256; i++) {
 
 export const heatmapLayer = {
   id: 'heatmap',
-  async init({ Cesium: C, viewer, spots, feed }) {
-    Object.assign(this, { C, feed, spots });
-    this.kernel = spots.map((s) => {
-      const k = new Float32Array(W * H);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const dx = (RECT[0] + ((x + 0.5) / W) * (RECT[2] - RECT[0]) - s.lon) * KX; const dy = (RECT[3] - ((y + 0.5) / H) * (RECT[3] - RECT[1]) - s.lat) * KY;
-        k[y * W + x] = Math.exp(-(dx * dx + dy * dy) / (2 * SIGMA * SIGMA));
+  async init(ctx) {
+    const { net } = await ctx.traffic; const { Cesium: C, viewer, state } = ctx;
+    Object.assign(this, { C, net, state, sim: ctx.sim });
+    // grid cells under every road: [cell, length in cells, ...]
+    this.cells = net.edges.map((e) => {
+      const out = [];
+      for (let i = 1; i < e.g.length; i++) {
+        const [a, b] = [e.g[i - 1], e.g[i]]; const L = metres(a, b); const n = Math.max(1, Math.ceil(L / CELL));
+        for (let k = 0; k < n; k++) {
+          const f = (k + 0.5) / n; const x = Math.floor(((a[0] + (b[0] - a[0]) * f - RECT[0]) / (RECT[2] - RECT[0])) * W); const y = Math.floor(((RECT[3] - a[1] - (b[1] - a[1]) * f) / (RECT[3] - RECT[1])) * H);
+          if (x >= 0 && y >= 0 && x < W && y < H) out.push(y * W + x, L / n / CELL);
+        }
       }
-      return k;
+      return out;
     });
+    this.R = Math.ceil(SIGMA * 2.6); this.kernel = Array.from({ length: 2 * this.R + 1 }, (_, i) => Math.exp(-((i - this.R) ** 2) / (2 * SIGMA * SIGMA)));
+    this.full = this._grid((a) => net.flow(a.e, a.dir, 17.5 * 3600, 'weekday')).reduce((m, v) => Math.max(m, v), 1) * 0.75; // one scale for all hours
     this.canvas = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }); this.flip = 0;
     this.material = new C.Material({ fabric: { type: 'Image', uniforms: { image: this.canvas[0], repeat: new C.Cartesian2(1, 1) } }, translucent: true });
     this.prim = viewer.scene.groundPrimitives.add(new C.GroundPrimitive({
@@ -29,13 +37,23 @@ export const heatmapLayer = {
       appearance: new C.EllipsoidSurfaceAppearance({ material: this.material, aboveGround: false }), classificationType: C.ClassificationType.TERRAIN, show: false,
     }));
   },
-  update(t, day) {
+  _grid(flow) {
+    const { kernel, R } = this; const g = new Float32Array(W * H);
+    for (const e of this.net.edges) { const v = e.arcs.reduce((s, a) => s + flow(a), 0); const c = this.cells[e.id]; for (let i = 0; i < c.length; i += 2) g[c[i]] += v * c[i + 1]; }
+    const blur = (src, dx, dy) => {
+      const o = new Float32Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = src[y * W + x]; if (v) for (let i = -R; i <= R; i++) { const X = x + i * dx; const Y = y + i * dy; if (X >= 0 && Y >= 0 && X < W && Y < H) o[Y * W + X] += v * kernel[i + R]; } }
+      return o;
+    };
+    return blur(blur(g, 1, 0), 0, 1);
+  },
+  update(t) {
     if (!this.prim || !this.on) return;
-    const key = `${Math.floor(t / 300)}|${day}|${this.feed.top?.name}`; if (key === this.key) return; this.key = key;
-    const f = new Float32Array(W * H);
-    this.spots.forEach((s, i) => { let n = 0; for (const m of ['ped', 'bike']) { const [a, b] = this.feed.last(s.id, m, 3600, t, day); n += a + b; } const w = Math.sqrt(n / FULL); const k = this.kernel[i]; for (let q = 0; q < f.length; q++) f[q] += w * k[q]; });
+    const { state, net } = this; const r = state.tab === 'simulation' ? this.sim().at(t, state.day) : null;
+    const key = `${Math.floor(t / 300)}|${state.day}|${state.tab}|${state.simView}|${state.assumed}|${net.version}|${r ? this.sim().model.sig : ''}`; if (key === this.key) return; this.key = key;
+    const f = this._grid(r ? (a) => (state.simView === 'base' ? r.base : r.flow)[a.key] : (a) => (net.shown(a.e, state) ? net.flow(a.e, a.dir, t, state.day) : 0));
     this.flip ^= 1; const c = this.canvas[this.flip]; const g = c.getContext('2d'); const im = g.createImageData(W, H);
-    for (let q = 0; q < f.length; q++) { const v = Math.min(255, Math.round(f[q] * 255)) * 4; im.data[q * 4] = ramp[v]; im.data[q * 4 + 1] = ramp[v + 1]; im.data[q * 4 + 2] = ramp[v + 2]; im.data[q * 4 + 3] = ramp[v + 3]; }
+    for (let q = 0; q < f.length; q++) { const v = Math.min(255, Math.round(Math.sqrt(f[q] / this.full) * 255)) * 4; for (let j = 0; j < 4; j++) im.data[q * 4 + j] = ramp[v + j]; }
     g.putImageData(im, 0, 0); this.material.uniforms.image = c;
   },
   setVisible(on) { this.on = on; this.key = ''; if (this.prim) this.prim.show = on; },

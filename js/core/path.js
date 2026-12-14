@@ -1,4 +1,4 @@
-// Ground-following paths: draping, and constant-speed positions with a sideways offset.
+// From Higashikurume Urban Lab. Ground-following paths: draping, and constant-speed positions with a sideways offset.
 import { KX, KY } from '../data/road-network.js';
 
 function densify(coords, step) {

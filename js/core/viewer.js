@@ -105,7 +105,7 @@ export function setBasemap(Cesium, viewer, id) {
 
 // ---------- camera ----------
 export function flyToView(Cesium, viewer, key, { duration = 2.2 } = {}) {
-  const v = CONFIG.views[key];
+  const v = typeof key === 'object' ? key : CONFIG.views[key];
   if (!v) return;
   const target = Cesium.Cartesian3.fromDegrees(v.target[0], v.target[1], CONFIG.geoidHeight + 20);
   const pitch = viewer._tmlMode === '2d' ? -90 : v.pitch;
@@ -113,6 +113,16 @@ export function flyToView(Cesium, viewer, key, { duration = 2.2 } = {}) {
   viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(target, 1), {
     offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(heading), Cesium.Math.toRadians(pitch), v.range),
     duration,
+    complete: () => { if (viewer._tmlMode === '2d') viewer.camera.frustum.width = v.range * 1.1; },
+  });
+}
+
+export function flyToPoint(Cesium, viewer, lon, lat, range = 1500) {
+  const flat = viewer._tmlMode === '2d';
+  viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(lon, lat, CONFIG.geoidHeight + 15), 1), {
+    offset: new Cesium.HeadingPitchRange(flat ? 0 : viewer.camera.heading, Cesium.Math.toRadians(flat ? -90 : -42), range),
+    duration: 1.4,
+    complete: () => { if (flat) viewer.camera.frustum.width = range * 1.1; },
   });
 }
 
