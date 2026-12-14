@@ -147,3 +147,6 @@ export class RoadNetwork {
   _near(e) { e.near ??= Object.entries(this.names).map(([k, name]) => ({ name, d: metres(this.nodes[k], e.mid) })).sort((a, b) => a.d - b.d)[0]?.name || ''; return e.near; }
 }
 export const plain = (name) => name.replace(/^愛知県道\d+号\s*/, '').replace(/\(.+\)$/, '');
+
+/** True when direction 0 of a road runs mostly north or east (the vehicle colours and the totals use this split). */
+export const northEast = (e) => { const a = e.g[0]; const b = e.g[e.g.length - 1]; const dx = (b[0] - a[0]) * KX; const dy = (b[1] - a[1]) * KY; return (Math.abs(dx) > Math.abs(dy) ? dx : dy) >= 0; };

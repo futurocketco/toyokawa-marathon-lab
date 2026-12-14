@@ -1,6 +1,7 @@
 // TRAFFIC tab, ANALYSIS view: compare hours, places and weekday / holiday. From Higashikurume Urban Lab (vehicles only).
 import { CONFIG, tag } from '../config.js';
 import { lineChart, keys, fmtN, seqColor } from './charts.js';
+import { northEast } from '../data/road-network.js';
 import { dirNames } from './monitoring.js';
 const $ = (s) => document.querySelector(s); const M = CONFIG.modes;
 
@@ -23,7 +24,7 @@ export function updateAnalysis(app, t, force) {
   const s = spots.find((x) => x.id === anSpot); const list = s ? [s] : spots;
   const total = (d, k) => { const o = new Array(24).fill(0); for (const x of list) feed.bins(x.id, m, 3600, d).forEach((b, i) => { o[i] += b[k]; }); return o; };
   // one place: its two directions; all places: north/east-bound and south/west-bound, as the vehicle colours
-  const dirTotal = (k) => { const o = new Array(24).fill(0); for (const x of list) { const swap = !s && /^[南西]/.test(net.edges[x.edge].dir[0]); feed.bins(x.id, m, 3600, day).forEach((b, i) => { o[i] += (k === 0) !== swap ? b.a : b.b; }); } return o; };
+  const dirTotal = (k) => { const o = new Array(24).fill(0); for (const x of list) { const swap = !s && !northEast(net.edges[x.edge]); feed.bins(x.id, m, 3600, day).forEach((b, i) => { o[i] += (k === 0) !== swap ? b.a : b.b; }); } return o; };
   const wd = total('weekday', 'n'); const hd = total('holiday', 'n'); const cmp = [{ ...CONFIG.day.weekday, values: wd }, { ...CONFIG.day.holiday, values: hd }];
   const key = `${m}|${anSpot}|${day}|${Math.floor(t / 600)}|${net.version}`; if (!force && key === updateAnalysis.key) return; updateAnalysis.key = key;
   $('#anDay').textContent = `A2〜A4は${CONFIG.day[day].label}の値`;

@@ -4,6 +4,7 @@
 // the volumes, so a single dot is a simulation, not an observed vehicle.
 import { heightSampler } from '../core/terrain-gsi.js';
 import { Path } from '../core/path.js';
+import { northEast } from '../data/road-network.js';
 import { rng, DRAWN } from '../data/assumptions.js';
 
 export const FLOW_COLORS = { NE: '#5fe1ff', SW: '#ffb35c', detour: '#ff6bf0' };
@@ -67,7 +68,7 @@ export const vehiclesLayer = {
     for (const k of ['NE', 'SW']) { img[`car-${k}`] = sprite(FLOW_COLORS[k], 20, 64, 3.4, true); img[`truck-${k}`] = truck(FLOW_COLORS[k]); }
     this.agents = new Agents(C, viewer, img); this.agents.bbs.show = !!this.on;
     // which colour a direction of travel gets: heading north / east or south / west
-    this.heading = net.edges.map((e) => { const a = e.g[0]; const b = e.g[e.g.length - 1]; const dx = b[0] - a[0]; const dy = (b[1] - a[1]) * 1.22; const ne = (Math.abs(dx) > Math.abs(dy) ? dx : dy) >= 0; return ne ? ['NE', 'SW'] : ['SW', 'NE']; });
+    this.heading = net.edges.map((e) => (northEast(e) ? ['NE', 'SW'] : ['SW', 'NE']));
     this.t0 = performance.now();
     bus.on('clock:frame', (t) => this.frame(t));
   },

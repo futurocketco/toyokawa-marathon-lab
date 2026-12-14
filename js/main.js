@@ -99,7 +99,7 @@ app.renderSelection = () => {
   if (sel) { if (state.tab === 'marathon') { if (sel.kind === 'camera') marathonTab.tick(clock.time); } else trafficTab.live(); }
 };
 app.select = (sel, go = false) => {
-  app.selection = sel; app.renderSelection(); app.refresh(true); if (!sel) return;
+  app.selection = sel; document.body.classList.toggle('picked', !!sel); app.renderSelection(); app.refresh(true); if (!sel) return;
   $('#rightPanel').scrollTo({ top: 0, behavior: 'smooth' }); if (go) trafficTab.fly(sel);
 };
 $('#selClose').addEventListener('click', () => app.select(null));
