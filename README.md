@@ -165,6 +165,15 @@ python3 -m http.server 8000
 1. このディレクトリを GitHub リポジトリに push する
 2. Settings → Pages で Source を「Deploy from a branch」、Branch を `main` / `(root)` にする
 
+公開中のURL：
+
+| 版 | URL |
+|---|---|
+| 最新（MARATHON / TRAFFIC / SIMULATION の3タブ） | https://futurocketco.github.io/toyokawa-marathon-lab/ |
+| 以前の版（マラソン画面のみ、2026年12月11日公開） | https://futurocketco.github.io/toyokawa-marathon-lab/v1/ |
+
+`v1/` は以前の版をそのまま固定したコピーです。更新はしません。
+
 ## 今後の拡張（未実装・拡張を想定した構造）
 
 AIカメラの実機データの自動受信、人流のヒートマップ、コース候補の比較、規制計画の保存と共有。

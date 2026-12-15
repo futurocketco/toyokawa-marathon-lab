@@ -1,0 +1,87 @@
+Toyokawa Marathon Lab
+© 2026 FutuRocket Inc. All Rights Reserved.
+
+This is NOT an open source license. The English text follows the Japanese text.
+
+================================================================================
+日本語
+================================================================================
+
+1. 権利の帰属
+   本リポジトリのうち、FutuRocket株式会社（以下「当社」）が独自に開発した
+   ソースコード、画面デザイン、文書その他の著作物（以下「当社著作物」）の著作権は
+   当社に帰属し、すべての権利を留保します。
+
+2. 公開の目的
+   本リポジトリとデモサイトは、技術紹介・営業・評価のために公開しています。
+   公開していることは、当社著作物にオープンソースライセンスその他の利用許諾を
+   与えるものではありません。
+
+3. 許諾なく行えること
+   次の行為は妨げません。
+   (a) 当社が公開するデモサイトをブラウザで閲覧・操作すること
+       （そのために必要なブラウザ上の読み込みと一時的な保存を含みます）
+   (b) GitHubの利用規約が、公開リポジトリについて他の利用者に認めている範囲で、
+       GitHubの機能を通じて閲覧・フォーク等を行うこと
+   (c) 著作権法その他の法令により、権利者の許諾なく認められている行為
+
+4. 事前の許諾が必要なこと
+   前項を除き、当社著作物の複製、改変、再配布、公開、他の製品・サービスへの
+   組み込み、商用利用等には、当社の書面による事前の許諾が必要です。
+
+5. 第三者のデータ・ソフトウェア
+   本書は、第三者が権利を持つデータ、ソフトウェア、フォント等には適用されません。
+   これらには各権利者のライセンス・利用条件が適用されます。OpenStreetMapから派生した
+   データベースは Open Database License (ODbL) 1.0 に従って利用でき、本書はその利用を
+   制限しません。内訳は THIRD_PARTY_NOTICES.md を参照してください。
+   本書と第三者の条件が異なる場合、その第三者の部分については第三者の条件が優先します。
+
+6. 無保証
+   本リポジトリとデモサイトは現状のまま提供されます。法令上認められる範囲で、
+   当社は正確性、完全性、特定目的への適合性を保証しません。
+
+日本語版と英語版に差異がある場合は、日本語版を優先します。
+
+================================================================================
+English
+================================================================================
+
+1. Ownership
+   FutuRocket Inc. ("FutuRocket") owns the copyright in the source code, user
+   interface design, documentation and other works in this repository that it
+   developed itself (the "FutuRocket Works"), and reserves all rights in them.
+
+2. Purpose of publication
+   This repository and its demo site are public for technical introduction, sales
+   and evaluation. Making them public does not grant an open source license or any
+   other license to the FutuRocket Works.
+
+3. What you may do without permission
+   Nothing in this document restricts:
+   (a) viewing and operating the demo site published by FutuRocket in a web
+       browser, including the loading and temporary storage this requires;
+   (b) viewing, forking and other use through GitHub's functionality, to the extent
+       that GitHub's Terms of Service allow other users to do so for public
+       repositories; or
+   (c) acts permitted by copyright law or other laws without the right holder's
+       permission.
+
+4. What requires prior permission
+   Except as stated in section 3, copying, modifying, redistributing, publishing,
+   incorporating into other products or services, or commercially using the
+   FutuRocket Works requires prior written permission from FutuRocket.
+
+5. Third-party data and software
+   This document does not apply to data, software, fonts or other materials owned
+   by third parties. Their own licenses and terms apply. Databases derived from
+   OpenStreetMap are available under the Open Database License (ODbL) 1.0, and this
+   document does not restrict that use. See THIRD_PARTY_NOTICES.md for the list.
+   Where this document and third-party terms differ, the third-party terms prevail
+   for the third-party materials.
+
+6. No warranty
+   This repository and the demo site are provided "as is". To the extent permitted
+   by law, FutuRocket gives no warranty of accuracy, completeness or fitness for a
+   particular purpose.
+
+If the Japanese and English texts differ, the Japanese text prevails.
